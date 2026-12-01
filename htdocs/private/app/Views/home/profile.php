@@ -66,7 +66,7 @@ $studio = $studioAllowed && !$preview;
 <?php include BBA_APP . '/Views/partials/profile-studio.php'; ?>
 <?php endif; ?>
 
-<div class="profile-top" style="position:relative;z-index:50">
+<div class="profile-top" style="position:relative;z-index:10">
 <section class="card profile-card<?= $studio ? ' profile-studio' : '' ?>"<?= $cardStyle ?>>
 
     <?php if (!$bannerDisabled && ($banner !== '' || preg_match('/^#[0-9a-f]{6}$/i', $bannerColor) === 1)): ?>

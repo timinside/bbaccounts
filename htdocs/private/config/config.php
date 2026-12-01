@@ -5,7 +5,7 @@ return [
     'debug' => false,
     'allow_white_mode_beta' => true,
     'allow_tutorial' => true,
-    'version' => '2.0.22',
+    'version' => '2.0.24',
     'update' => [
         'enabled' => true,
         'repo' => 'timinside/bbaccounts',

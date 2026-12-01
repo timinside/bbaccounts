@@ -48,6 +48,87 @@ $iconUnlocked = account_age_days($account) >= $iconDays || (int) ($project['icon
     </div>
 </div>
 
+<section class="card" id="users">
+    <div class="card-head">
+        <div>
+            <h2>Users</h2>
+            <p>Everyone connected to this project: owner, OAuth users, managers and banned accounts.</p>
+        </div>
+        <span class="badge"><?= count($projectUsers ?? []) ?> users</span>
+    </div>
+    <div class="card-body">
+        <?php if (($projectUsers ?? []) === []): ?>
+        <p class="list-sub">No users yet.</p>
+        <?php else: ?>
+        <div class="list">
+            <?php foreach ($projectUsers as $user): ?>
+            <?php $banned = (int) ($user['ban_id'] ?? 0) > 0; ?>
+            <div class="list-row">
+                <div>
+                    <span class="list-title"><?= e((string) $user['display_name']) ?> <span class="list-sub">@<?= e((string) $user['username']) ?></span></span>
+                    <span class="list-sub">
+                        <?php if ((bool) ($user['is_owner'] ?? false)): ?><span class="badge badge-ok">Owner</span><?php else: ?><span class="badge">User</span><?php endif; ?>
+                        <?php if ((string) ($user['role'] ?? '') !== '' && !(bool) ($user['is_owner'] ?? false)): ?><span class="badge">Access: <?= e((string) $user['role']) ?></span><?php endif; ?>
+                        <?php if ($banned): ?><span class="badge badge-danger">Banned: <?= e((string) ($user['ban_reason'] ?? '')) ?></span><?php endif; ?>
+                    </span>
+                </div>
+                <?php if (($isOwner ?? false) && !(bool) ($user['is_owner'] ?? false)): ?>
+                <div class="list-actions">
+                    <form method="post" action="<?= e(url('/developer/projects/' . $project['id'] . '/users/' . $user['id'] . '/ban')) ?>" class="form">
+                        <?= csrf_field() ?>
+                        <input name="reason" type="text" maxlength="280" placeholder="Ban reason">
+                        <button class="btn btn-sm btn-danger" type="submit">Ban</button>
+                    </form>
+                    <?php if ($banned): ?>
+                    <form method="post" action="<?= e(url('/developer/projects/' . $project['id'] . '/users/' . $user['id'] . '/unban')) ?>"><?= csrf_field() ?><button class="btn btn-sm btn-ghost" type="submit">Unban</button></form>
+                    <?php endif; ?>
+                </div>
+                <?php endif; ?>
+            </div>
+            <?php endforeach; ?>
+        </div>
+        <?php endif; ?>
+    </div>
+</section>
+
+<?php if ($isOwner ?? false): ?>
+<section class="card" id="access">
+    <div class="card-head">
+        <div>
+            <h2>Access</h2>
+            <p>Create project roles like <span class="mono">test.example.admin</span>. Your OAuth app receives them from <span class="mono">/oauth/userinfo</span> in <span class="mono">project_access.roles</span>.</p>
+        </div>
+    </div>
+    <div class="card-body form">
+        <form method="post" action="<?= e(url('/developer/projects/' . $project['id'] . '/users')) ?>" class="form">
+            <?= csrf_field() ?>
+            <div class="field-grid">
+                <div class="field"><label for="project_user">Username</label><input id="project_user" name="username" type="text" required></div>
+                <div class="field"><label for="project_role">Access label</label><input id="project_role" name="role" type="text" maxlength="80" placeholder="test.example.admin" required></div>
+            </div>
+            <div class="btn-row"><button class="btn btn-primary btn-sm" type="submit">Grant access</button></div>
+        </form>
+        <?php $accessUsers = array_values(array_filter($projectUsers ?? [], static fn (array $u): bool => !(bool) ($u['is_owner'] ?? false) && (string) ($u['role'] ?? '') !== '')); ?>
+        <?php if ($accessUsers !== []): ?>
+        <div class="list">
+            <?php foreach ($accessUsers as $user): ?>
+            <div class="list-row">
+                <form method="post" action="<?= e(url('/developer/projects/' . $project['id'] . '/users/' . $user['id'] . '/role')) ?>" class="form">
+                    <?= csrf_field() ?>
+                    <span class="list-title">@<?= e((string) $user['username']) ?> — not owner</span>
+                    <input name="role" type="text" value="<?= e((string) $user['role']) ?>" maxlength="80" required>
+                    <button class="btn btn-sm btn-primary" type="submit">Save</button>
+                </form>
+                <form method="post" action="<?= e(url('/developer/projects/' . $project['id'] . '/users/' . $user['id'] . '/remove')) ?>"><?= csrf_field() ?><button class="btn btn-sm btn-ghost" type="submit">Remove</button></form>
+            </div>
+            <?php endforeach; ?>
+        </div>
+        <?php endif; ?>
+    </div>
+</section>
+
+<?php endif; ?>
+
 <div class="grid-2">
     <section class="card">
         <div class="card-head">

@@ -1560,7 +1560,7 @@ body.confirm-open { overflow: hidden; }
 .showcase-card-wide { grid-column: 1 / -1; }
 .showcase-body { color: var(--muted); font-size: 14px; white-space: pre-line; overflow-wrap: anywhere; }
 .showcase-card .card-head h2 { overflow-wrap: anywhere; }
-.profile-top { display: grid; gap: 20px; align-items: stretch; position: relative; z-index: 50; }
+.profile-top { display: grid; gap: 20px; align-items: stretch; position: relative; z-index: 10; }
 .showcase-row-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .showcase-width-form { display: flex; align-items: center; gap: 6px; }
 .showcase-width-form select { width: auto; }

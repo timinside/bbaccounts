@@ -190,6 +190,11 @@ return [
     ['POST', '/developer/projects/{id}/status', [DeveloperController::class, 'toggleStatus']],
     ['POST', '/developer/projects/{id}/icon', [DeveloperController::class, 'uploadIcon']],
     ['POST', '/developer/projects/{id}/badges', [DeveloperController::class, 'createBadge']],
+    ['POST', '/developer/projects/{id}/users', [DeveloperController::class, 'addUser']],
+    ['POST', '/developer/projects/{id}/users/{account}/role', [DeveloperController::class, 'updateUser']],
+    ['POST', '/developer/projects/{id}/users/{account}/remove', [DeveloperController::class, 'removeUser']],
+    ['POST', '/developer/projects/{id}/users/{account}/ban', [DeveloperController::class, 'banUser']],
+    ['POST', '/developer/projects/{id}/users/{account}/unban', [DeveloperController::class, 'unbanUser']],
 
     ['GET', '/oauth/authorize', [OAuthController::class, 'authorize']],
     ['POST', '/oauth/authorize', [OAuthController::class, 'consent']],

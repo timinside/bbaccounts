@@ -432,7 +432,7 @@ final class OAuthController extends Controller
             }
 
             $showcases = [];
-            foreach (Showcase::visibleForAccount($id) as $showcase) {
+            foreach (Showcase::visibleForAccount($id, (int) ($account['private_profile'] ?? 0) === 1) as $showcase) {
                 $showcases[] = ['type' => (string) $showcase['type'], 'title' => (string) $showcase['title']];
             }
             $data['showcases'] = $showcases === [] ? $none : $showcases;

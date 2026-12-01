@@ -559,3 +559,41 @@ ALTER TABLE accounts
 
 ALTER TABLE accounts
     ADD COLUMN IF NOT EXISTS status_icon VARCHAR(32) NULL AFTER status_text;
+
+CREATE TABLE IF NOT EXISTS project_users (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    project_id BIGINT UNSIGNED NOT NULL,
+    account_id BIGINT UNSIGNED NOT NULL,
+    role VARCHAR(80) NOT NULL,
+    created_by BIGINT UNSIGNED NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_project_users (project_id, account_id),
+    KEY idx_project_users_account (account_id),
+    CONSTRAINT fk_project_users_project FOREIGN KEY (project_id) REFERENCES projects (id) ON DELETE CASCADE,
+    CONSTRAINT fk_project_users_account FOREIGN KEY (account_id) REFERENCES accounts (id) ON DELETE CASCADE,
+    CONSTRAINT fk_project_users_creator FOREIGN KEY (created_by) REFERENCES accounts (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS project_bans (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    project_id BIGINT UNSIGNED NOT NULL,
+    account_id BIGINT UNSIGNED NOT NULL,
+    reason VARCHAR(280) NOT NULL DEFAULT '',
+    created_by BIGINT UNSIGNED NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_project_bans (project_id, account_id),
+    KEY idx_project_bans_account (account_id),
+    CONSTRAINT fk_project_bans_project FOREIGN KEY (project_id) REFERENCES projects (id) ON DELETE CASCADE,
+    CONSTRAINT fk_project_bans_account FOREIGN KEY (account_id) REFERENCES accounts (id) ON DELETE CASCADE,
+    CONSTRAINT fk_project_bans_creator FOREIGN KEY (created_by) REFERENCES accounts (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Removed feature: drop its leftover data/column on installs that already ran the old migration.
+DROP TABLE IF EXISTS project_change_requests;
+
+ALTER TABLE projects
+    DROP COLUMN IF EXISTS approve_changes;
+

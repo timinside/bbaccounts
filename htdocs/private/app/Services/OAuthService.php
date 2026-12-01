@@ -8,6 +8,7 @@ use BBA\Core\Crypto;
 use BBA\Core\Db;
 use BBA\Core\Request;
 use BBA\Models\Project;
+use BBA\Models\ProjectUser;
 use BBA\Models\SocialIdentity;
 use BBA\Models\User;
 use BBA\Models\Verification;
@@ -123,6 +124,15 @@ final class OAuthService
         }
     }
 
+    public static function assertNotBanned(int $projectId, int $accountId): void
+    {
+        if (!ProjectUser::isBanned($projectId, $accountId)) {
+            return;
+        }
+
+        throw new OAuthException('access_denied', 'You are banned from this project.', 403);
+    }
+
     public static function consentFor(int $accountId, int $projectId): ?array
     {
         return Db::one('SELECT * FROM oauth_consents WHERE account_id = ? AND project_id = ? LIMIT 1', [
@@ -155,6 +165,7 @@ final class OAuthService
     {
         $code = Crypto::token(32);
         $project = $params['project'];
+        self::assertNotBanned((int) $project['id'], $accountId);
 
         Db::insert('oauth_codes', [
             'code_hash' => Crypto::hash($code),
@@ -280,6 +291,7 @@ final class OAuthService
         }
 
         self::assertUsable($project);
+        self::assertNotBanned((int) $project['id'], (int) $row['account_id']);
 
         if ($credentials['client_secret'] !== null && $credentials['client_secret'] !== '') {
             if (!Crypto::equals((string) $project['secret_hash'], Crypto::hash($credentials['client_secret']))) {
@@ -344,6 +356,7 @@ final class OAuthService
         if ($row === null || (int) $row['project_id'] !== (int) $project['id']) {
             throw new OAuthException('invalid_grant', 'The refresh token is invalid or expired.');
         }
+        self::assertNotBanned((int) $project['id'], (int) $row['account_id']);
 
         $access = Crypto::token(32);
         $newRefresh = Crypto::token(32);
@@ -414,6 +427,7 @@ final class OAuthService
         if ($row === null || !User::isAvailable($row)) {
             throw new OAuthException('invalid_token', 'The access token is invalid or expired.', 401);
         }
+        self::assertNotBanned((int) $row['project_id'], (int) $row['account_id']);
 
         $scopes = preg_split('/\s+/', (string) $row['scope']) ?: [];
         if (!in_array($scope, $scopes, true)) {
@@ -447,11 +461,19 @@ final class OAuthService
         if ($row === null || !User::isAvailable($row)) {
             throw new OAuthException('invalid_token', 'The access token is invalid or expired.', 401);
         }
+        self::assertNotBanned((int) $row['project_id'], (int) $row['account_id']);
 
         Db::run('UPDATE oauth_tokens SET last_used_at = NOW() WHERE id = ?', [(int) $row['id']]);
 
         $scopes = preg_split('/\s+/', (string) $row['scope']) ?: [];
-        $data = ['sub' => (string) $row['account_id']];
+        $data = [
+            'sub' => (string) $row['account_id'],
+            'project_access' => [
+                'project_id' => (int) $row['project_id'],
+                'is_owner' => (int) $row['account_id'] === (int) (Project::find((int) $row['project_id'])['owner_id'] ?? 0),
+                'roles' => ProjectUser::roles((int) $row['project_id'], (int) $row['account_id']),
+            ],
+        ];
 
         if (in_array('profile', $scopes, true)) {
             $data['display_name'] = (string) $row['display_name'];

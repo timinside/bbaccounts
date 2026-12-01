@@ -52,12 +52,22 @@ final class Showcase
         );
     }
 
-    public static function visibleForAccount(int $accountId): array
+    public static function visibleForAccount(int $accountId, bool $includePrivateSaved = false): array
     {
-        return Db::all(
-            'SELECT * FROM showcases WHERE account_id = ? AND is_visible = 1 ORDER BY sort_order ASC, id ASC',
-            [$accountId]
-        );
+        if (!$includePrivateSaved) {
+            return Db::all(
+                'SELECT * FROM showcases WHERE account_id = ? AND is_visible = 1 ORDER BY sort_order ASC, id ASC',
+                [$accountId]
+            );
+        }
+
+        return array_values(array_filter(self::forAccount($accountId), static function (array $showcase): bool {
+            if ((int) $showcase['is_visible'] === 1) {
+                return true;
+            }
+
+            return (bool) (self::meta($showcase)['saved_visible'] ?? false);
+        }));
     }
 
     /** Persist the order sent by the studio/classic drag handle. Unknown ids are ignored. */

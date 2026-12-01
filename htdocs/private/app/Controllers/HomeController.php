@@ -168,6 +168,19 @@ final class HomeController extends Controller
 
         $isPrivate = (int) ($account['private_profile'] ?? 0) === 1;
         $fullView = !$isPrivate || $isOwner || $friendState === 'friends';
+        if ($fullView && $isPrivate) {
+            $showcases = Showcase::visibleForAccount($id, true);
+            $projects = [];
+            foreach ($showcases as $showcase) {
+                if ((string) $showcase['type'] === 'projects') {
+                    $projects = array_values(array_filter(
+                        Project::forOwner($id),
+                        static fn (array $project): bool => (string) $project['status'] === 'active'
+                    ));
+                    break;
+                }
+            }
+        }
         if (!$fullView) {
             $social = [];
             $showcases = [];

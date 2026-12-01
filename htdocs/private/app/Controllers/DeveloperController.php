@@ -11,7 +11,10 @@ use BBA\Core\Request;
 use BBA\Core\Session;
 use BBA\Models\Badge;
 use BBA\Models\Project;
+use BBA\Models\ProjectUser;
+use BBA\Services\OAuthService;
 use BBA\Models\Team;
+use BBA\Models\User;
 use BBA\Models\Verification;
 
 final class DeveloperController extends Controller
@@ -79,8 +82,8 @@ final class DeveloperController extends Controller
 
     public function show(array $params): void
     {
-        $account = $this->developer();
-        $project = $this->projectOrFail($params, (int) $account['id']);
+        $account = $this->auth();
+        $project = $this->projectForManagerOrFail($params, $account);
         $secret = Session::pull('_new_secret');
 
         $this->view('developer/show', [
@@ -91,18 +94,20 @@ final class DeveloperController extends Controller
             'credentials' => Project::credentials((int) $project['id']),
             'consentCount' => Project::consentCount((int) $project['id']),
             'tokenCount' => Project::tokenCount((int) $project['id']),
-            'teams' => Team::forOwner((int) $account['id']),
+            'teams' => Team::forOwner((int) $project['owner_id']),
             'badges' => Badge::forProject((int) $project['id']),
             'verified' => Verification::for('project', (int) $project['id']) !== null,
             'newSecret' => is_array($secret) ? $secret : null,
+            'isOwner' => (int) $project['owner_id'] === (int) $account['id'],
+            'projectUsers' => ProjectUser::allForProject($project),
         ]);
     }
 
     public function createBadge(array $params): void
     {
         $this->csrf();
-        $account = $this->developer();
-        $project = $this->projectOrFail($params, (int) $account['id']);
+        $account = $this->auth();
+        $project = $this->projectForManagerOrFail($params, $account);
         if (Verification::for('project', (int) $project['id']) === null) {
             App::forbidden('Badges unlock after your project is verified.');
         }
@@ -133,8 +138,8 @@ final class DeveloperController extends Controller
     public function update(array $params): void
     {
         $this->csrf();
-        $account = $this->developer();
-        $project = $this->projectOrFail($params, (int) $account['id']);
+        $account = $this->auth();
+        $project = $this->projectForManagerOrFail($params, $account);
 
         $name = trim((string) $this->input('name'));
         $description = trim((string) $this->input('description'));
@@ -171,7 +176,7 @@ final class DeveloperController extends Controller
             ]);
         }
 
-        Project::update((int) $project['id'], (int) $account['id'], [
+        Project::update((int) $project['id'], (int) $project['owner_id'], [
             'name' => $name,
             'description' => $description,
             'domain' => (string) $domain,
@@ -189,8 +194,8 @@ final class DeveloperController extends Controller
     public function addRedirect(array $params): void
     {
         $this->csrf();
-        $account = $this->developer();
-        $project = $this->projectOrFail($params, (int) $account['id']);
+        $account = $this->auth();
+        $project = $this->projectForManagerOrFail($params, $account);
         $uri = trim((string) $this->input('uri'));
 
         $valid = preg_match('~^https://[^\s]+$~i', $uri) === 1
@@ -213,8 +218,8 @@ final class DeveloperController extends Controller
     public function removeRedirect(array $params): void
     {
         $this->csrf();
-        $account = $this->developer();
-        $project = $this->projectOrFail($params, (int) $account['id']);
+        $account = $this->auth();
+        $project = $this->projectForManagerOrFail($params, $account);
         $id = (int) $this->input('redirect_id', 0);
 
         Project::removeRedirect($id, (int) $project['id']);
@@ -227,8 +232,8 @@ final class DeveloperController extends Controller
     public function createCredential(array $params): void
     {
         $this->csrf();
-        $account = $this->developer();
-        $project = $this->projectOrFail($params, (int) $account['id']);
+        $account = $this->auth();
+        $project = $this->projectForManagerOrFail($params, $account);
 
         $label = trim((string) $this->input('label', 'New key'));
         $isPublic = (string) $this->input('is_public', '') === '1';
@@ -261,8 +266,8 @@ final class DeveloperController extends Controller
     public function revokeCredential(array $params): void
     {
         $this->csrf();
-        $account = $this->developer();
-        $project = $this->projectOrFail($params, (int) $account['id']);
+        $account = $this->auth();
+        $project = $this->projectForManagerOrFail($params, $account);
         $id = (int) $this->input('credential_id', 0);
 
         Project::revokeCredential($id, (int) $project['id']);
@@ -275,8 +280,8 @@ final class DeveloperController extends Controller
     public function toggleStatus(array $params): void
     {
         $this->csrf();
-        $account = $this->developer();
-        $project = $this->projectOrFail($params, (int) $account['id']);
+        $account = $this->auth();
+        $project = $this->projectForManagerOrFail($params, $account);
         $disable = (string) $project['status'] === 'active';
 
         $data = ['status' => $disable ? 'disabled' : 'active'];
@@ -288,7 +293,7 @@ final class DeveloperController extends Controller
             $data['downtime_message'] = $message !== '' ? $message : null;
         }
 
-        Project::update((int) $project['id'], (int) $account['id'], $data);
+        Project::update((int) $project['id'], (int) $project['owner_id'], $data);
         Audit::log('developer.project_' . ($disable ? 'disabled' : 'enabled'), (int) $account['id'], (int) $project['id']);
         $this->succeed($disable
             ? 'Project disabled. Sign-in is paused and its tokens no longer work.'
@@ -300,8 +305,8 @@ final class DeveloperController extends Controller
     public function uploadIcon(array $params): void
     {
         $this->csrf();
-        $account = $this->developer();
-        $project = $this->projectOrFail($params, (int) $account['id']);
+        $account = $this->auth();
+        $project = $this->projectForManagerOrFail($params, $account);
 
         $file = $_FILES['icon'] ?? null;
         if (!is_array($file)) {
@@ -322,7 +327,7 @@ final class DeveloperController extends Controller
         if (($project['icon_file'] ?? null) !== null) {
             delete_upload('projects', (string) $project['icon_file']);
         }
-        Project::update((int) $project['id'], (int) $account['id'], [
+        Project::update((int) $project['id'], (int) $project['owner_id'], [
             'icon_file' => $name,
             'icon_approved' => ($approved || account_age_days($account) >= $required) ? 1 : 0,
         ]);
@@ -363,12 +368,120 @@ final class DeveloperController extends Controller
         $this->redirect('/developer');
     }
 
+    public function addUser(array $params): void
+    {
+        $this->csrf();
+        $account = $this->developer();
+        $project = $this->projectOrFail($params, (int) $account['id']);
+
+        $username = trim((string) $this->input('username'));
+        $role = trim((string) $this->input('role'));
+        if (!preg_match('/^[a-z0-9_.-]{2,32}$/i', $username)) {
+            $this->back(['username' => 'Enter a valid username.'], [], '/developer/projects/' . (int) $project['id']);
+        }
+        if ($role === '' || mb_strlen($role) > 80 || contains_link($role)) {
+            $this->back(['role' => 'Use an access label up to 80 characters, without links.'], [], '/developer/projects/' . (int) $project['id']);
+        }
+        $user = User::findByUsername($username);
+        if ($user === null || (int) $user['id'] === (int) $account['id']) {
+            $this->back(['username' => 'User not found, or this is the project owner.'], [], '/developer/projects/' . (int) $project['id']);
+        }
+
+        ProjectUser::setRole((int) $project['id'], (int) $user['id'], $role, (int) $account['id']);
+        Audit::log('developer.project_user_added', (int) $account['id'], (int) $project['id'], 'account', (int) $user['id'], ['role' => $role]);
+        $this->succeed('Project access saved.');
+        $this->redirect('/developer/projects/' . (int) $project['id']);
+    }
+
+    public function updateUser(array $params): void
+    {
+        $this->csrf();
+        $account = $this->developer();
+        $project = $this->projectOrFail($params, (int) $account['id']);
+        $userId = (int) ($params['account'] ?? 0);
+        $role = trim((string) $this->input('role'));
+        if ($role === '' || mb_strlen($role) > 80 || contains_link($role)) {
+            $this->back(['role' => 'Use an access label up to 80 characters, without links.'], [], '/developer/projects/' . (int) $project['id']);
+        }
+        if ($userId <= 0 || $userId === (int) $account['id']) {
+            App::notFound();
+        }
+
+        ProjectUser::setRole((int) $project['id'], $userId, $role, (int) $account['id']);
+        Audit::log('developer.project_user_updated', (int) $account['id'], (int) $project['id'], 'account', $userId, ['role' => $role]);
+        $this->succeed('Project access updated.');
+        $this->redirect('/developer/projects/' . (int) $project['id']);
+    }
+
+    public function removeUser(array $params): void
+    {
+        $this->csrf();
+        $account = $this->developer();
+        $project = $this->projectOrFail($params, (int) $account['id']);
+        $userId = (int) ($params['account'] ?? 0);
+        if ($userId > 0 && $userId !== (int) $account['id']) {
+            ProjectUser::removeRole((int) $project['id'], $userId);
+            Audit::log('developer.project_user_removed', (int) $account['id'], (int) $project['id'], 'account', $userId);
+            $this->succeed('Project access removed.');
+        }
+        $this->redirect('/developer/projects/' . (int) $project['id']);
+    }
+
+    public function banUser(array $params): void
+    {
+        $this->csrf();
+        $account = $this->developer();
+        $project = $this->projectOrFail($params, (int) $account['id']);
+        $userId = (int) ($params['account'] ?? 0);
+        if ($userId <= 0 || $userId === (int) $account['id']) {
+            App::notFound();
+        }
+
+        $reason = trim((string) $this->input('reason'));
+        ProjectUser::ban((int) $project['id'], $userId, mb_substr($reason, 0, 280), (int) $account['id']);
+        OAuthService::revokeAccountProject($userId, (int) $project['id']);
+        Audit::log('developer.project_user_banned', (int) $account['id'], (int) $project['id'], 'account', $userId, ['reason' => $reason]);
+        $this->succeed('User banned from this project. Their consent, codes and tokens were revoked.');
+        $this->redirect('/developer/projects/' . (int) $project['id']);
+    }
+
+    public function unbanUser(array $params): void
+    {
+        $this->csrf();
+        $account = $this->developer();
+        $project = $this->projectOrFail($params, (int) $account['id']);
+        $userId = (int) ($params['account'] ?? 0);
+        if ($userId > 0) {
+            ProjectUser::unban((int) $project['id'], $userId);
+            Audit::log('developer.project_user_unbanned', (int) $account['id'], (int) $project['id'], 'account', $userId);
+            $this->succeed('Project ban removed.');
+        }
+        $this->redirect('/developer/projects/' . (int) $project['id']);
+    }
+
     private function projectOrFail(array $params, int $ownerId): array
     {
         $id = (int) ($params['id'] ?? 0);
         $project = Project::findForOwner($id, $ownerId);
         if ($project === null) {
             App::notFound();
+        }
+
+        return $project;
+    }
+
+    private function projectForManagerOrFail(array $params, array $account): array
+    {
+        $id = (int) ($params['id'] ?? 0);
+        $project = Project::find($id);
+        if ($project === null) {
+            App::notFound();
+        }
+        $isOwner = (int) $project['owner_id'] === (int) $account['id'];
+        $isSuper = is_super_account($account);
+        $banned = ProjectUser::isBanned((int) $project['id'], (int) $account['id']);
+        if (!$isOwner && !$isSuper && ($banned || !ProjectUser::canManage($project, (int) $account['id']))) {
+            App::forbidden('You do not have access to this project.');
         }
 
         return $project;
