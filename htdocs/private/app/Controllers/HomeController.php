@@ -257,7 +257,7 @@ final class HomeController extends Controller
     public function rules(): void
     {
         $target = docs_url('/rules');
-        if (trim((string) Config::get('docs_url', '')) !== '') {
+        if (trim((string) Config::get('docs_url', '')) !== '' || trim((string) Config::get('rules_url', '')) !== '') {
             Response::redirect($target);
         }
         $this->abort(404);
@@ -266,7 +266,7 @@ final class HomeController extends Controller
     public function terms(): void
     {
         $target = docs_url('/terms');
-        if (trim((string) Config::get('docs_url', '')) !== '') {
+        if (trim((string) Config::get('docs_url', '')) !== '' || trim((string) Config::get('terms_url', '')) !== '') {
             Response::redirect($target);
         }
         $this->abort(404);
@@ -290,7 +290,7 @@ final class HomeController extends Controller
     public function privacy(): void
     {
         $target = docs_url('/privacy');
-        if (trim((string) Config::get('docs_url', '')) !== '') {
+        if (trim((string) Config::get('docs_url', '')) !== '' || trim((string) Config::get('privacy_url', '')) !== '') {
             Response::redirect($target);
         }
         $this->abort(404);

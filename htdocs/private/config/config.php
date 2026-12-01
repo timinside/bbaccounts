@@ -5,13 +5,16 @@ return [
     'debug' => false,
     'allow_white_mode_beta' => true,
     'allow_tutorial' => true,
-    'version' => '2.0.24',
+    'version' => '2.0.25',
     'update' => [
         'enabled' => true,
         'repo' => 'timinside/bbaccounts',
         'branch' => 'main',
     ],
     'docs_url' => 'https://timinside.github.io/bbaccounts/docs',
+    'privacy_url' => '',
+    'terms_url' => '',
+    'rules_url' => '',
     'url' => 'https://example.com', // CHANGE ME!
     'timezone' => 'UTC', // CHANGE ME, IF NEEDED!
     'key' => '', // random CHANGE ME!

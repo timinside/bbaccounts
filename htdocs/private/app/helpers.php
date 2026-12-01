@@ -1294,12 +1294,36 @@ function update_check_schedule(): void
 
 function docs_url(string $path = '/docs'): string
 {
-    $external = trim((string) Config::get('docs_url', ''));
     $path = '/' . ltrim($path, '/');
+    $legalKeys = [
+        '/privacy' => 'privacy_url',
+        '/privacypolicy' => 'privacy_url',
+        '/privacypolicy.php' => 'privacy_url',
+        '/terms' => 'terms_url',
+        '/termsofservice' => 'terms_url',
+        '/termsofservice.php' => 'terms_url',
+        '/rules' => 'rules_url',
+    ];
+    if (isset($legalKeys[$path])) {
+        $configured = trim((string) Config::get($legalKeys[$path], ''));
+        if ($configured !== '') {
+            return $configured;
+        }
+    }
+
+    $external = trim((string) Config::get('docs_url', ''));
+    if ($external === '') {
+        return url($path);
+    }
+
+    $external = rtrim($external, '/');
+    if (str_starts_with($path, '/docs')) {
+        return $external;
+    }
+
+    $root = preg_replace('~/(?:docs/)?(?:index\.html|docs\.html)$~', '', $external) ?? $external;
+    $root = preg_replace('~/docs$~', '', $root) ?? $root;
     $static = [
-        '/docs' => '/docs.html',
-        '/docs/' => '/docs.html',
-        '/docs/installation' => '/docs-installation.html',
         '/privacy' => '/privacy.html',
         '/privacypolicy' => '/privacy.html',
         '/privacypolicy.php' => '/privacy.html',
@@ -1308,17 +1332,6 @@ function docs_url(string $path = '/docs'): string
         '/termsofservice.php' => '/terms.html',
         '/rules' => '/rules.html',
     ];
-    if ($external !== '') {
-        $external = rtrim($external, '/');
-        if (str_ends_with($external, '.html') || str_ends_with($external, '/docs')) {
-            $base = str_ends_with($external, '.html')
-                ? preg_replace('~/[^/]+\.html$~', '', $external)
-                : substr($external, 0, -5);
-            if (isset($static[$path])) return $base . $static[$path];
-            return $base . $path;
-        }
-        if (isset($static[$path])) return $external . preg_replace('~^/docs~', '', $static[$path]);
-        return $external . ($path === '/docs' ? '' : preg_replace('~^/docs~', '', $path));
-    }
-    return url($path);
+
+    return $root . ($static[$path] ?? $path);
 }
