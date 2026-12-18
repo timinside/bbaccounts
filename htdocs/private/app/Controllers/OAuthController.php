@@ -21,6 +21,7 @@ use BBA\Models\Project;
 use BBA\Models\ProjectCell;
 use BBA\Models\Showcase;
 use BBA\Models\User;
+use BBA\Models\Verification;
 use BBA\Services\OAuthException;
 use BBA\Services\OAuthService;
 
@@ -382,6 +383,7 @@ final class OAuthController extends Controller
         $friend = $relation !== null && (string) $relation['status'] === 'accepted';
         $full = (int) ($account['private_profile'] ?? 0) !== 1 || $self || $friend;
         $none = 'none';
+        $verification = Verification::for('profile', $id);
 
         $banner = trim((string) ($account['profile_banner'] ?? ''));
         $background = trim((string) ($account['profile_background'] ?? ''));
@@ -389,6 +391,8 @@ final class OAuthController extends Controller
             'display_name' => (string) $account['display_name'],
             'username' => (string) ($account['username'] ?? ''),
             'avatar_url' => avatar_url($account),
+            'verified' => $verification !== null,
+            'verification_kind' => $verification !== null ? (string) $verification['kind'] : $none,
             'banner_url' => $banner !== '' ? url('/uploads/banners/' . rawurlencode($banner)) : $none,
             'background_url' => $background !== '' ? url('/uploads/banners/' . rawurlencode($background)) : $none,
             'description' => $none,

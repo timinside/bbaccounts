@@ -148,6 +148,9 @@ final class Request
 
     public static function wantsJson(): bool
     {
+        if (str_starts_with(self::path(), '/oauth/social/')) {
+            return false;
+        }
         if (str_starts_with(self::path(), '/oauth/')) {
             return true;
         }

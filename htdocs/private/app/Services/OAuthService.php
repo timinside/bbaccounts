@@ -466,18 +466,24 @@ final class OAuthService
         Db::run('UPDATE oauth_tokens SET last_used_at = NOW() WHERE id = ?', [(int) $row['id']]);
 
         $scopes = preg_split('/\s+/', (string) $row['scope']) ?: [];
+        $projectVerification = Verification::for('project', (int) $row['project_id']);
         $data = [
             'sub' => (string) $row['account_id'],
             'project_access' => [
                 'project_id' => (int) $row['project_id'],
                 'is_owner' => (int) $row['account_id'] === (int) (Project::find((int) $row['project_id'])['owner_id'] ?? 0),
+                'project_verified' => $projectVerification !== null,
+                'project_verification_kind' => $projectVerification !== null ? (string) $projectVerification['kind'] : null,
                 'roles' => ProjectUser::roles((int) $row['project_id'], (int) $row['account_id']),
             ],
         ];
 
         if (in_array('profile', $scopes, true)) {
+            $verification = Verification::for('profile', (int) $row['account_id']);
             $data['display_name'] = (string) $row['display_name'];
             $data['username'] = (string) ($row['username'] ?? '');
+            $data['verified'] = $verification !== null;
+            $data['verification_kind'] = $verification !== null ? (string) $verification['kind'] : null;
             $data['description'] = (string) ($row['description'] ?? '');
             $data['status_text'] = (string) ($row['status_text'] ?? '');
             $data['status_icon'] = (string) ($row['status_icon'] ?? '');

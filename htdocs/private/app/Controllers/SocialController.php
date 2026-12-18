@@ -8,10 +8,10 @@ use BBA\Core\Audit;
 use BBA\Core\Auth;
 use BBA\Core\Config;
 use BBA\Core\Crypto;
-use BBA\Core\Guard;
 use BBA\Core\RateLimiter;
 use BBA\Core\Request;
 use BBA\Core\Session;
+use BBA\Models\Guard;
 use BBA\Models\SocialIdentity;
 use BBA\Models\User;
 use BBA\Services\SocialAuth;
@@ -34,19 +34,18 @@ final class SocialController extends Controller
         $add = Request::query('add') === '1';
 
         if ($link && $account === null) {
+            Session::intended('/account/connections?tab=social');
             $this->redirect('/login');
         }
 
         $fallback = $link ? '/account/connections?tab=social' : $this->loginUrl($next, $add);
 
         if (!SocialAuth::enabled($provider)) {
-            $this->fail(SocialAuth::name($provider) . ' sign-in is not configured on this instance.');
-            $this->redirect($fallback);
+            $this->failForFlow(SocialAuth::name($provider) . ' sign-in is not configured on this instance.', $link, $fallback);
         }
 
         if ($link && $this->hasIdentity((int) $account['id'], $provider)) {
-            $this->fail('This provider is already connected.');
-            $this->redirect($fallback);
+            $this->failForFlow('This provider is already connected.', true, $fallback);
         }
 
         $state = Crypto::token(24);
@@ -79,16 +78,14 @@ final class SocialController extends Controller
         $fallback = $link ? '/account/connections?tab=social' : $this->loginUrl($next, $add);
 
         if ((string) Request::input('error', '') !== '') {
-            $this->fail('Sign-in was cancelled.');
-            $this->redirect($fallback);
+            $this->failForFlow('Sign-in was cancelled.', $link, $fallback);
         }
 
         if (!is_array($pending)
             || ($pending['provider'] ?? '') !== $provider
             || ($pending['state'] ?? '') !== (string) Request::input('state', '')
             || (int) ($pending['expires'] ?? 0) < time()) {
-            $this->fail('That sign-in attempt expired. Start again.');
-            $this->redirect($fallback);
+            $this->failForFlow('That sign-in attempt expired. Start again.', $link, $fallback);
         }
 
         try {
@@ -97,8 +94,7 @@ final class SocialController extends Controller
         } catch (\Throwable $e) {
             error_log('social ' . $provider . ': ' . $e->getMessage());
             $detail = (bool) Config::get('debug', false) ? ' ' . $e->getMessage() : '';
-            $this->fail('Could not complete sign-in with ' . SocialAuth::name($provider) . '. Try again.' . $detail);
-            $this->redirect($fallback);
+            $this->failForFlow('Could not complete sign-in with ' . SocialAuth::name($provider) . '. Try again.' . $detail, $link, $fallback);
         }
 
         if ($link) {
@@ -121,8 +117,11 @@ final class SocialController extends Controller
         $identity = SocialIdentity::find($provider, (string) $profile['id']);
         if ($identity !== null) {
             if ((int) $identity['account_id'] !== $accountId) {
-                $this->fail('That ' . SocialAuth::name($provider) . ' account is already linked to another bbaccounts account.');
-                $this->redirect('/account/connections?tab=social');
+                $this->failForFlow(
+                    'That ' . SocialAuth::name($provider) . ' account is already linked to another bbaccounts account.',
+                    true,
+                    '/account/connections?tab=social'
+                );
             }
 
             $this->succeed(SocialAuth::name($provider) . ' is already connected.');
@@ -202,6 +201,16 @@ final class SocialController extends Controller
         Audit::log($auditEvent, (int) $account['id'], null, null, null, ['provider' => $provider]);
         $this->succeed('Signed in with ' . SocialAuth::name($provider) . '.');
         $this->redirect($next !== '' ? $next : '/account');
+    }
+
+    private function failForFlow(string $message, bool $link, string $fallback): never
+    {
+        if ($link) {
+            $this->back(['social' => $message], [], $fallback);
+        }
+
+        $this->fail($message);
+        $this->redirect($fallback);
     }
 
     private function hasIdentity(int $accountId, string $provider): bool

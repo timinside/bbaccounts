@@ -555,7 +555,7 @@ final class SocialAuth
         }
 
         if ($status < 200 || $status >= 300) {
-            throw new \RuntimeException('The provider rejected the request.');
+            throw new \RuntimeException('The provider rejected the request (HTTP ' . $status . ').');
         }
 
         return $decoded;
