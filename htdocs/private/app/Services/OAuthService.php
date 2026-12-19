@@ -433,8 +433,12 @@ final class OAuthService
         if (!in_array($scope, $scopes, true)) {
             throw new OAuthException('insufficient_scope', 'This token does not grant the ' . $scope . ' scope.', 403);
         }
-        if (Verification::for('project', (int) $row['project_id']) === null) {
+        $verification = Verification::for('project', (int) $row['project_id']);
+        if ($verification === null) {
             throw new OAuthException('forbidden', 'This project is not verified.', 403);
+        }
+        if ($scope === 'guard' && (string) ($verification['kind'] ?? '') !== 'gold') {
+            throw new OAuthException('forbidden', 'This project requires a gold check for guard access.', 403);
         }
 
         Db::run('UPDATE oauth_tokens SET last_used_at = NOW() WHERE id = ?', [(int) $row['id']]);

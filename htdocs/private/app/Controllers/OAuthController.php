@@ -232,6 +232,12 @@ final class OAuthController extends Controller
         $balance = (int) $row['points'];
 
         if (Request::method() === 'POST') {
+            $auth = Request::header('Authorization');
+            if ($auth === null || preg_match('/^Bearer\s+(.+)$/i', trim($auth)) !== 1) {
+                Response::json(['error' => 'invalid_request', 'error_description' => 'Use Authorization: Bearer <token> for point changes.'], 400);
+
+                return;
+            }
             $input = Request::json() ?? [];
             $raw = $input['amount'] ?? null;
             if (filter_var($raw, FILTER_VALIDATE_INT) === false) {
@@ -625,6 +631,12 @@ final class OAuthController extends Controller
         }
         $projectId = (int) $row['project_id'];
         if (Request::method() === 'POST') {
+            $auth = Request::header('Authorization');
+            if ($auth === null || preg_match('/^Bearer\s+(.+)$/i', trim($auth)) !== 1) {
+                Response::json(['error' => 'invalid_request', 'error_description' => 'Use Authorization: Bearer <token> for point changes.'], 400);
+
+                return;
+            }
             $this->saveCell($projectId);
             return;
         }
