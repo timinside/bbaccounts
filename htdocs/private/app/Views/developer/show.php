@@ -401,7 +401,10 @@ $iconUnlocked = account_age_days($account) >= $iconDays || (int) ($project['icon
                     </div>
                     <p class="field-hint">Shown once. Save it now - it cannot be recovered later. Use it as <code>client_secret</code> in OAuth token requests, not as a Bearer access token.</p>
                     <?php else: ?>
-                    <input type="password" value="Hidden after creation" readonly autocomplete="off" class="mono" disabled>
+                    <div class="input-wrap">
+                        <input type="password" value="Hidden after creation" readonly autocomplete="off" class="mono" disabled>
+                        <button class="input-action" type="button" disabled aria-label="Client secret is hidden"><?= icon('copy') ?></button>
+                    </div>
                     <p class="field-hint">Stored as a hash and shown only once when created. If lost, revoke this key and create a new one. Use it as <code>client_secret</code> in OAuth token requests, not as a Bearer access token.</p>
                     <?php endif; ?>
                 </div>
@@ -410,16 +413,15 @@ $iconUnlocked = account_age_days($account) >= $iconDays || (int) ($project['icon
                     · <?= $credential['last_used_at'] ? 'last used ' . e(time_ago($credential['last_used_at'])) : 'never used' ?>
                 </span>
             </div>
+            <?php if ($credential['revoked_at'] === null): ?>
             <div class="list-actions">
-                <button class="btn btn-sm btn-ghost" type="button" data-copy data-copy-value="<?= e($credential['client_id']) ?>"><?= icon('copy') ?><span>Copy ID</span></button>
-                <?php if ($credential['revoked_at'] === null): ?>
                 <form method="post" action="<?= e(url('/developer/projects/' . $project['id'] . '/credentials/revoke')) ?>">
                     <?= csrf_field() ?>
                     <input type="hidden" name="credential_id" value="<?= (int) $credential['id'] ?>">
                     <button class="btn btn-sm btn-danger" type="submit" data-confirm="Revoke this client secret? Apps using it stop working."><?= icon('x') ?><span>Revoke</span></button>
                 </form>
-                <?php endif; ?>
             </div>
+            <?php endif; ?>
         </div>
         <?php endforeach; ?>
     </div>
