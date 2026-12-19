@@ -53,7 +53,7 @@ final class AdminController extends Controller
                     (SELECT COUNT(*) FROM projects) AS projects'
         ) ?? ['total' => 0, 'projects' => 0];
 
-        $tab = in_array(Request::query('tab'), ['accounts', 'projects', 'banners', 'referrals', 'maintenance', 'updates'], true)
+        $tab = in_array(Request::query('tab'), ['accounts', 'projects', 'badges', 'banners', 'referrals', 'maintenance', 'updates'], true)
             ? (string) Request::query('tab')
             : 'accounts';
         $query = trim((string) Request::query('q', ''));
@@ -62,6 +62,7 @@ final class AdminController extends Controller
         $like = '%' . $query . '%';
         $accounts = [];
         $projects = [];
+        $badges = [];
         $banners = [];
         $referrals = [];
         $total = 0;
@@ -69,7 +70,21 @@ final class AdminController extends Controller
         $role = '';
         $status = '';
 
-        if ($tab === 'banners') {
+        if ($tab === 'badges') {
+            $allBadges = Badge::all();
+            if ($query !== '') {
+                $q = mb_strtolower($query);
+                $allBadges = array_values(array_filter($allBadges, static function (array $b) use ($q): bool {
+                    return str_contains(mb_strtolower((string) ($b['name'] ?? '')), $q)
+                        || str_contains(mb_strtolower((string) ($b['slug'] ?? '')), $q)
+                        || str_contains(mb_strtolower((string) ($b['description'] ?? '')), $q);
+                }));
+            }
+            $total = count($allBadges);
+            $pages = max(1, (int) ceil($total / $perPage));
+            $page = min($page, $pages);
+            $badges = array_slice($allBadges, ($page - 1) * $perPage, $perPage);
+        } elseif ($tab === 'banners') {
             $banners = Db::all('SELECT * FROM banners ORDER BY id DESC');
         } elseif ($tab === 'referrals') {
             $status = in_array(Request::query('status'), ['active', 'expired', 'disabled'], true)
@@ -201,6 +216,7 @@ final class AdminController extends Controller
             'total' => $total,
             'accounts' => $accounts,
             'projects' => $projects,
+            'badges' => $badges,
             'banners' => $banners,
             'referrals' => $referrals,
             'updateInfo' => $updateInfo,
@@ -618,6 +634,85 @@ final class AdminController extends Controller
         }
 
         $this->redirect('/admin/accounts/' . $id . '#badges');
+    }
+
+    public function updateBadge(array $params): void
+    {
+        $this->csrf();
+        $admin = $this->admin();
+        $badge = Badge::findById((int) ($params['id'] ?? 0));
+        if ($badge === null) {
+            App::notFound();
+        }
+        $name = trim((string) $this->input('name'));
+        $description = trim((string) $this->input('description'));
+        $rarity = Badge::normalizeRarity((string) $this->input('rarity', (string) ($badge['rarity'] ?? 'normal')));
+        if (mb_strlen($name) < 2 || mb_strlen($name) > 60 || mb_strlen($description) > 160) {
+            $this->fail('Check badge name/description.');
+        }
+        Badge::updateBadge((int) $badge['id'], $name, $description, $rarity);
+        Audit::log('admin.badge_updated', (int) $admin['id'], null, 'badge', (int) $badge['id']);
+        $this->succeed('Badge updated.');
+        $this->redirect('/admin?tab=badges');
+    }
+
+    public function uploadBadgeIcon(array $params): void
+    {
+        $this->csrf();
+        $admin = $this->admin();
+        $badge = Badge::findById((int) ($params['id'] ?? 0));
+        if ($badge === null) {
+            App::notFound();
+        }
+        $file = $_FILES['icon'] ?? null;
+        if (!is_array($file)) {
+            $this->fail('Choose an image to upload.');
+        }
+        [$name, $error] = save_image_upload($file, 'badges');
+        if ($error !== null) {
+            $this->fail($error);
+        }
+        if (!empty($badge['image_file'])) {
+            delete_upload('badges', (string) $badge['image_file']);
+        }
+        Badge::setImage((int) $badge['id'], $name);
+        Audit::log('admin.badge_icon_uploaded', (int) $admin['id'], null, 'badge', (int) $badge['id']);
+        $this->succeed('Badge icon updated.');
+        $this->redirect('/admin?tab=badges');
+    }
+
+    public function removeBadgeIcon(array $params): void
+    {
+        $this->csrf();
+        $admin = $this->admin();
+        $badge = Badge::findById((int) ($params['id'] ?? 0));
+        if ($badge === null) {
+            App::notFound();
+        }
+        if (!empty($badge['image_file'])) {
+            delete_upload('badges', (string) $badge['image_file']);
+            Badge::setImage((int) $badge['id'], null);
+        }
+        Audit::log('admin.badge_icon_removed', (int) $admin['id'], null, 'badge', (int) $badge['id']);
+        $this->succeed('Badge icon removed.');
+        $this->redirect('/admin?tab=badges');
+    }
+
+    public function deleteBadge(array $params): void
+    {
+        $this->csrf();
+        $admin = $this->admin();
+        $badge = Badge::findById((int) ($params['id'] ?? 0));
+        if ($badge === null) {
+            App::notFound();
+        }
+        if (!empty($badge['image_file'])) {
+            delete_upload('badges', (string) $badge['image_file']);
+        }
+        Db::run('DELETE FROM badges WHERE id = ?', [(int) $badge['id']]);
+        Audit::log('admin.badge_deleted', (int) $admin['id'], null, 'badge', (int) $badge['id'], ['slug' => (string) $badge['slug']]);
+        $this->succeed('Badge deleted.');
+        $this->redirect('/admin?tab=badges');
     }
 
     public function project(array $params): void

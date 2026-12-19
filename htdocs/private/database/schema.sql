@@ -376,6 +376,8 @@ CREATE TABLE IF NOT EXISTS badges (
     icon VARCHAR(30) NULL,
     style VARCHAR(20) NOT NULL DEFAULT 'badge',
     rule VARCHAR(30) NOT NULL DEFAULT 'manual',
+    rarity VARCHAR(20) NOT NULL DEFAULT 'normal',
+    image_file VARCHAR(120) NULL,
     project_id BIGINT UNSIGNED NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),

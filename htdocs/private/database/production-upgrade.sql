@@ -597,3 +597,8 @@ DROP TABLE IF EXISTS project_change_requests;
 ALTER TABLE projects
     DROP COLUMN IF EXISTS approve_changes;
 
+-- Badge rarity + custom icon (2.0.29+).
+ALTER TABLE badges
+    ADD COLUMN IF NOT EXISTS rarity VARCHAR(20) NOT NULL DEFAULT 'normal' AFTER rule;
+ALTER TABLE badges
+    ADD COLUMN IF NOT EXISTS image_file VARCHAR(120) NULL AFTER rarity;

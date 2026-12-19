@@ -114,6 +114,7 @@ final class DeveloperController extends Controller
 
         $name = trim((string) $this->input('name'));
         $description = trim((string) $this->input('description'));
+        $rarity = Badge::normalizeRarity((string) $this->input('rarity', 'normal'));
         $errors = [];
         if (mb_strlen($name) < 2 || mb_strlen($name) > 60) {
             $errors['name'] = 'Use between 2 and 60 characters.';
@@ -122,16 +123,82 @@ final class DeveloperController extends Controller
             $errors['description'] = 'Keep the description under 160 characters.';
         }
         if ($errors !== []) {
-            $this->back($errors, ['name' => $name, 'description' => $description]);
+            $this->back($errors, ['name' => $name, 'description' => $description, 'rarity' => $rarity]);
         }
 
-        $badge = Badge::createForProject((int) $project['id'], $name, $description);
+        $badge = Badge::createForProject((int) $project['id'], $name, $description, $rarity);
         if ($badge === null) {
             $this->back(['name' => 'Could not create that badge.']);
         }
         Audit::log('developer.badge_created', (int) $account['id'], (int) $project['id'], 'badge', (int) $badge['id']);
         $this->succeed('Badge created. You can issue it through the badges API.');
 
+        $this->redirect('/developer/projects/' . (int) $project['id']);
+    }
+
+    public function updateBadge(array $params): void
+    {
+        $this->csrf();
+        $account = $this->auth();
+        $project = $this->projectForManagerOrFail($params, $account);
+        $badge = Badge::findById((int) ($params['badge'] ?? 0));
+        if ($badge === null || (int) ($badge['project_id'] ?? 0) !== (int) $project['id']) {
+            App::notFound();
+        }
+
+        $name = trim((string) $this->input('name'));
+        $description = trim((string) $this->input('description'));
+        $rarity = Badge::normalizeRarity((string) $this->input('rarity', (string) ($badge['rarity'] ?? 'normal')));
+        if (mb_strlen($name) < 2 || mb_strlen($name) > 60 || mb_strlen($description) > 160) {
+            $this->fail('Check badge name/description.');
+        }
+        Badge::updateBadge((int) $badge['id'], $name, $description, $rarity);
+        Audit::log('developer.badge_updated', (int) $account['id'], (int) $project['id'], 'badge', (int) $badge['id']);
+        $this->succeed('Badge updated.');
+        $this->redirect('/developer/projects/' . (int) $project['id']);
+    }
+
+    public function uploadBadgeIcon(array $params): void
+    {
+        $this->csrf();
+        $account = $this->auth();
+        $project = $this->projectForManagerOrFail($params, $account);
+        $badge = Badge::findById((int) ($params['badge'] ?? 0));
+        if ($badge === null || (int) ($badge['project_id'] ?? 0) !== (int) $project['id']) {
+            App::notFound();
+        }
+        $file = $_FILES['icon'] ?? null;
+        if (!is_array($file)) {
+            $this->fail('Choose an image to upload.');
+        }
+        [$name, $error] = save_image_upload($file, 'badges');
+        if ($error !== null) {
+            $this->fail($error);
+        }
+        if (($badge['image_file'] ?? null) !== null) {
+            delete_upload('badges', (string) $badge['image_file']);
+        }
+        Badge::setImage((int) $badge['id'], $name);
+        Audit::log('developer.badge_icon_uploaded', (int) $account['id'], (int) $project['id'], 'badge', (int) $badge['id']);
+        $this->succeed('Badge icon updated.');
+        $this->redirect('/developer/projects/' . (int) $project['id']);
+    }
+
+    public function removeBadgeIcon(array $params): void
+    {
+        $this->csrf();
+        $account = $this->auth();
+        $project = $this->projectForManagerOrFail($params, $account);
+        $badge = Badge::findById((int) ($params['badge'] ?? 0));
+        if ($badge === null || (int) ($badge['project_id'] ?? 0) !== (int) $project['id']) {
+            App::notFound();
+        }
+        if (($badge['image_file'] ?? null) !== null) {
+            delete_upload('badges', (string) $badge['image_file']);
+            Badge::setImage((int) $badge['id'], null);
+        }
+        Audit::log('developer.badge_icon_removed', (int) $account['id'], (int) $project['id'], 'badge', (int) $badge['id']);
+        $this->succeed('Badge icon removed.');
         $this->redirect('/developer/projects/' . (int) $project['id']);
     }
 

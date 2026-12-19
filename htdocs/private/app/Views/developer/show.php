@@ -264,18 +264,58 @@ $iconUnlocked = account_age_days($account) >= $iconDays || (int) ($project['icon
     <div class="card-head">
         <div>
             <h2>Badges</h2>
-            <p>Create badges for your app and issue them through the badges API. Artwork stays the default badge icon.</p>
+            <p>Create badges for your app and issue them through the badges API. No custom icon: project icon (if any) + rarity color + star. Custom icon replaces that.</p>
         </div>
         <span class="badge badge-ok">verified project</span>
     </div>
     <?php if (($badges ?? []) !== []): ?>
     <div class="list">
         <?php foreach ($badges as $badge): ?>
-        <div class="list-row">
-            <div>
-                <span class="list-title"><?= e($badge['name']) ?></span>
-                <span class="list-sub mono">ID <?= (int) $badge['id'] ?> · <?= e($badge['slug']) ?></span>
-                <span class="list-sub"><?= e($badge['description'] ?? '') ?></span>
+        <div class="list-row" style="align-items:flex-start">
+            <div style="display:flex;gap:12px;align-items:flex-start;min-width:0">
+                <?= badge_art($badge, 44) ?>
+                <div>
+                    <span class="list-title"><?= e($badge['name']) ?> <span class="badge"><?= e(\BBA\Models\Badge::rarityLabel((string) ($badge['rarity'] ?? 'normal'))) ?></span></span>
+                    <span class="list-sub mono">ID <?= (int) $badge['id'] ?> · <?= e($badge['slug']) ?></span>
+                    <span class="list-sub"><?= e((string) ($badge['description'] ?? '')) ?></span>
+                    <form method="post" action="<?= e(url('/developer/projects/' . $project['id'] . '/badges/' . (int) $badge['id'] . '/update')) ?>" class="form" style="margin-top:10px">
+                        <?= csrf_field() ?>
+                        <div class="field-grid">
+                            <div class="field">
+                                <label class="mono-label">Name</label>
+                                <input name="name" type="text" value="<?= e((string) $badge['name']) ?>" maxlength="60" minlength="2" required>
+                            </div>
+                            <div class="field">
+                                <label class="mono-label">Rarity</label>
+                                <select name="rarity">
+                                    <?php foreach (\BBA\Models\Badge::RARITIES as $r): ?>
+                                    <option value="<?= e($r) ?>" <?= selected((string) ($badge['rarity'] ?? 'normal'), $r) ?>><?= e(\BBA\Models\Badge::rarityLabel($r)) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="field" style="margin-top:8px">
+                            <label class="mono-label">Description</label>
+                            <input name="description" type="text" value="<?= e((string) ($badge['description'] ?? '')) ?>" maxlength="160">
+                        </div>
+                        <div class="btn-row" style="margin-top:8px">
+                            <button class="btn btn-sm btn-secondary" type="submit">Save</button>
+                        </div>
+                    </form>
+                    <div class="btn-row" style="margin-top:8px;align-items:center">
+                        <form method="post" action="<?= e(url('/developer/projects/' . $project['id'] . '/badges/' . (int) $badge['id'] . '/icon')) ?>" enctype="multipart/form-data" class="btn-row" style="gap:8px;align-items:center">
+                            <?= csrf_field() ?>
+                            <input type="file" name="icon" accept="image/png,image/jpeg,image/webp,image/gif" style="max-width:220px">
+                            <button class="btn btn-sm btn-ghost" type="submit">Upload icon</button>
+                        </form>
+                        <?php if (!empty($badge['image_file'])): ?>
+                        <form method="post" action="<?= e(url('/developer/projects/' . $project['id'] . '/badges/' . (int) $badge['id'] . '/icon/remove')) ?>">
+                            <?= csrf_field() ?>
+                            <button class="btn btn-sm btn-ghost" type="submit">Remove icon</button>
+                        </form>
+                        <?php endif; ?>
+                    </div>
+                </div>
             </div>
             <div class="list-actions">
                 <a class="btn btn-sm btn-ghost" href="<?= e(url('/badges/' . rawurlencode((string) $badge['slug']))) ?>"><?= icon('external') ?><span>View</span></a>
@@ -293,10 +333,18 @@ $iconUnlocked = account_age_days($account) >= $iconDays || (int) ($project['icon
                 <?php if ($error = form_error('name')): ?><p class="field-error"><?= e($error) ?></p><?php endif; ?>
             </div>
             <div class="field">
-                <label for="badge_description">Description <span class="field-hint">optional</span></label>
-                <input id="badge_description" name="description" type="text" value="<?= e(old('description')) ?>" maxlength="160">
-                <?php if ($error = form_error('description')): ?><p class="field-error"><?= e($error) ?></p><?php endif; ?>
+                <label for="badge_rarity">Rarity</label>
+                <select id="badge_rarity" name="rarity">
+                    <?php foreach (\BBA\Models\Badge::RARITIES as $r): ?>
+                    <option value="<?= e($r) ?>" <?= selected((string) old('rarity', 'normal'), $r) ?>><?= e(\BBA\Models\Badge::rarityLabel($r)) ?></option>
+                    <?php endforeach; ?>
+                </select>
             </div>
+        </div>
+        <div class="field" style="margin-top:8px">
+            <label for="badge_description">Description <span class="field-hint">optional</span></label>
+            <input id="badge_description" name="description" type="text" value="<?= e(old('description')) ?>" maxlength="160">
+            <?php if ($error = form_error('description')): ?><p class="field-error"><?= e($error) ?></p><?php endif; ?>
         </div>
         <div class="btn-row">
             <button class="btn btn-secondary" type="submit"><?= icon('plus') ?><span>Create badge</span></button>
@@ -304,7 +352,6 @@ $iconUnlocked = account_age_days($account) >= $iconDays || (int) ($project['icon
     </form>
 </section>
 <?php endif; ?>
-
 <section class="card">
     <div class="card-head">
         <div>
@@ -401,11 +448,8 @@ $iconUnlocked = account_age_days($account) >= $iconDays || (int) ($project['icon
                     </div>
                     <p class="field-hint">Shown once. Save it now - it cannot be recovered later. Use it as <code>client_secret</code> in OAuth token requests, not as a Bearer access token.</p>
                     <?php else: ?>
-                    <div class="input-wrap">
-                        <input type="password" value="Hidden after creation" readonly autocomplete="off" class="mono" disabled>
-                        <button class="input-action" type="button" disabled aria-label="Client secret is hidden"><?= icon('copy') ?></button>
-                    </div>
-                    <p class="field-hint">Stored as a hash and shown only once when created. If lost, revoke this key and create a new one. Use it as <code>client_secret</code> in OAuth token requests, not as a Bearer access token.</p>
+                    <input type="password" value="Hidden after creation" readonly autocomplete="off" class="mono" disabled>
+                    <p class="field-hint">Stored as a hash and shown only once. If you need the client secret and don't know it, create a new key. Use it as <code>client_secret</code> in OAuth token requests, not as a Bearer access token.</p>
                     <?php endif; ?>
                 </div>
                 <span class="list-sub">

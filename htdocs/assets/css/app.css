@@ -1408,11 +1408,19 @@ body.confirm-open { overflow: hidden; }
 .has-tip:focus-within::after, .has-tip:focus-within::before { opacity: 1; visibility: visible; }
 .has-tip:hover::after, .has-tip:focus-within::after { transform: translateX(-50%) translateY(0); }
 .has-tip.is-tip-suppressed::after, .has-tip.is-tip-suppressed::before { opacity: 0 !important; visibility: hidden !important; }
+.badge-art { position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; flex: none; background: #2a2f3a; border: 1px solid rgba(255,255,255,.1); box-shadow: 0 6px 18px rgba(0,0,0,.22); transition: transform .15s ease, filter .15s ease; cursor: help; }
+.badge-art-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(.7) brightness(.75); transform: scale(1.05); }
+.badge-art-tint { position: absolute; inset: 0; background: var(--badge-rarity, #8a93a3); opacity: .75; }
+.badge-art-star { position: relative; z-index: 2; width: 48%; height: 48%; filter: drop-shadow(0 2px 5px rgba(0,0,0,.45)); }
+.badge-art-shine { position: absolute; inset: 0; background: radial-gradient(circle at 28% 22%, rgba(255,255,255,.28), transparent 45%); z-index: 3; pointer-events: none; }
+.badge-art-custom .badge-art-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.badge-medal-wrap:hover .badge-art, .badge-medal-wrap:focus-within .badge-art { transform: translateY(-2px); filter: brightness(1.04); }
 .badge-medal { width: 44px; height: 44px; object-fit: contain; cursor: help; transition: transform .15s ease; }
 .badge-medal-wrap:hover .badge-medal, .badge-medal-wrap:focus-within .badge-medal { transform: translateY(-3px) scale(1.08); }
 .badge-medal-fallback { display: inline-flex; align-items: center; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; font-size: 12px; color: var(--text); text-decoration: none; }
 .badge-page { display: flex; align-items: flex-start; gap: 24px; flex-wrap: wrap; }
-.badge-page-medal { width: 112px; height: 112px; object-fit: contain; flex: none; }
+.badge-page-medal { width: 112px; height: 112px; flex: none; }
+.badge-page-medal .badge-art { width: 112px; height: 112px; cursor: default; }
 .badge-page-medal-fallback { display: inline-flex; align-items: center; justify-content: center; width: 112px; height: 112px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface-2); font-size: 14px; text-align: center; padding: 10px; }
 .badge-page-body { flex: 1; min-width: 240px; }
 .badge-page-description { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }

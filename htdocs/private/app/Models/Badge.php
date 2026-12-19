@@ -9,29 +9,61 @@ final class Badge
 {
     public const XP = 100;
     public const POINTS = 5;
+    public const RARITIES = ['normal', 'rare', 'super_rare', 'legendary', 'impossible'];
+    public const RARITY_LABELS = [
+        'normal' => 'Normal',
+        'rare' => 'Rare',
+        'super_rare' => 'Super rare',
+        'legendary' => 'Legendary',
+        'impossible' => 'Impossible',
+    ];
+    public const RARITY_COLORS = [
+        'normal' => '#8a93a3',
+        'rare' => '#2f7de1',
+        'super_rare' => '#8a4dff',
+        'legendary' => '#f0b22a',
+        'impossible' => '#e14b5f',
+    ];
+
+    public static function normalizeRarity(string $rarity): string
+    {
+        $rarity = strtolower(trim($rarity));
+        return in_array($rarity, self::RARITIES, true) ? $rarity : 'normal';
+    }
+
+    public static function rarityLabel(string $rarity): string
+    {
+        $rarity = self::normalizeRarity($rarity);
+        return self::RARITY_LABELS[$rarity] ?? 'Normal';
+    }
+
+    private const SELECT = 'SELECT b.*, p.icon_file AS project_icon_file, p.icon_transparent AS project_icon_transparent,
+                p.icon_approved AS project_icon_approved, p.accent_color AS project_accent_color, p.name AS project_name
+             FROM badges b
+             LEFT JOIN projects p ON p.id = b.project_id';
 
     public static function all(): array
     {
-        return Db::all('SELECT * FROM badges ORDER BY id ASC');
+        return Db::all(self::SELECT . ' ORDER BY b.id ASC');
     }
 
     public static function findBySlug(string $slug): ?array
     {
-        return Db::one('SELECT * FROM badges WHERE slug = ? LIMIT 1', [mb_strtolower(trim($slug))]);
+        return Db::one(self::SELECT . ' WHERE b.slug = ? LIMIT 1', [mb_strtolower(trim($slug))]);
     }
 
     public static function findById(int $id): ?array
     {
-        return $id > 0 ? Db::one('SELECT * FROM badges WHERE id = ? LIMIT 1', [$id]) : null;
+        return $id > 0 ? Db::one(self::SELECT . ' WHERE b.id = ? LIMIT 1', [$id]) : null;
     }
 
     public static function forProject(int $projectId): array
     {
-        return Db::all('SELECT * FROM badges WHERE project_id = ? ORDER BY id ASC', [$projectId]);
+        return Db::all(self::SELECT . ' WHERE b.project_id = ? ORDER BY b.id ASC', [$projectId]);
     }
 
     /** Verified projects may create their own badges and issue them through the API. */
-    public static function createForProject(int $projectId, string $name, string $description): ?array
+    public static function createForProject(int $projectId, string $name, string $description, string $rarity = 'normal'): ?array
     {
         $base = mb_strtolower(trim($name));
         $base = preg_replace('/[^a-z0-9]+/u', '-', $base) ?? '';
@@ -47,17 +79,34 @@ final class Badge
             $counter++;
         }
 
-        $id = Db::insert('badges', [
+        Db::insert('badges', [
             'slug' => $slug,
             'name' => mb_substr(trim($name), 0, 60),
             'description' => $description !== '' ? mb_substr($description, 0, 160) : null,
             'icon' => 'star',
             'style' => 'badge',
             'rule' => 'manual',
+            'rarity' => self::normalizeRarity($rarity),
+            'image_file' => null,
             'project_id' => $projectId,
         ]);
 
         return self::findBySlug($slug);
+    }
+
+    public static function updateBadge(int $id, string $name, string $description, string $rarity): void
+    {
+        Db::run('UPDATE badges SET name = ?, description = ?, rarity = ? WHERE id = ?', [
+            mb_substr(trim($name), 0, 60),
+            $description !== '' ? mb_substr($description, 0, 160) : null,
+            self::normalizeRarity($rarity),
+            $id,
+        ]);
+    }
+
+    public static function setImage(int $id, ?string $imageFile): void
+    {
+        Db::run('UPDATE badges SET image_file = ? WHERE id = ?', [$imageFile, $id]);
     }
 
     public static function ownedByProject(int $badgeId, int $projectId): bool
@@ -90,9 +139,12 @@ final class Badge
     public static function forAccount(int $accountId): array
     {
         return Db::all(
-            'SELECT b.*, ab.is_visible, ab.assigned_by, ab.created_at AS assigned_at
+            'SELECT b.*, ab.is_visible, ab.assigned_by, ab.created_at AS assigned_at,
+                    p.icon_file AS project_icon_file, p.icon_transparent AS project_icon_transparent,
+                    p.icon_approved AS project_icon_approved, p.accent_color AS project_accent_color, p.name AS project_name
              FROM badges b
              INNER JOIN account_badges ab ON ab.badge_id = b.id
+             LEFT JOIN projects p ON p.id = b.project_id
              WHERE ab.account_id = ?
              ORDER BY b.id ASC',
             [$accountId]
@@ -102,9 +154,12 @@ final class Badge
     public static function visibleForAccount(int $accountId): array
     {
         return Db::all(
-            'SELECT b.*
+            'SELECT b.*,
+                    p.icon_file AS project_icon_file, p.icon_transparent AS project_icon_transparent,
+                    p.icon_approved AS project_icon_approved, p.accent_color AS project_accent_color, p.name AS project_name
              FROM badges b
              INNER JOIN account_badges ab ON ab.badge_id = b.id
+             LEFT JOIN projects p ON p.id = b.project_id
              WHERE ab.account_id = ? AND ab.is_visible = 1
              ORDER BY b.id ASC',
             [$accountId]

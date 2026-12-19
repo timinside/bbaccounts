@@ -473,6 +473,8 @@ final class OAuthController extends Controller
                 'slug' => (string) $badge['slug'],
                 'name' => (string) $badge['name'],
                 'description' => (string) ($badge['description'] ?? ''),
+                'rarity' => (string) ($badge['rarity'] ?? 'normal'),
+                'image_url' => ($badge['image_file'] ?? null) ? url('/uploads/badges/' . rawurlencode((string) $badge['image_file'])) : null,
             ], Badge::forProject($projectId));
             Response::json(['count' => count($badges), 'badges' => $badges]);
 
@@ -486,7 +488,8 @@ final class OAuthController extends Controller
 
             return;
         }
-        $badge = Badge::createForProject($projectId, $name, trim((string) ($input['description'] ?? '')));
+        $rarity = Badge::normalizeRarity((string) ($input['rarity'] ?? 'normal'));
+        $badge = Badge::createForProject($projectId, $name, trim((string) ($input['description'] ?? '')), $rarity);
         if ($badge === null) {
             Response::json(['error' => 'invalid_request', 'error_description' => 'Could not create that badge.'], 400);
 
@@ -497,6 +500,7 @@ final class OAuthController extends Controller
             'id' => (int) $badge['id'],
             'slug' => (string) $badge['slug'],
             'name' => (string) $badge['name'],
+            'rarity' => (string) ($badge['rarity'] ?? 'normal'),
             'url' => url('/badges/' . rawurlencode((string) $badge['slug'])),
         ], 201);
     }

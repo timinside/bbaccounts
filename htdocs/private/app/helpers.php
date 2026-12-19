@@ -334,9 +334,28 @@ function badge_mark(array $badge): string
     return icon((string) ($badge['icon'] ?? 'grid'), 'badge-icon');
 }
 
-/** Public path to a badge's artwork, or null when none was supplied. */
+function badge_rarity_color(array $badge): string
+{
+    $rarity = \BBA\Models\Badge::normalizeRarity((string) ($badge['rarity'] ?? 'normal'));
+    return \BBA\Models\Badge::RARITY_COLORS[$rarity] ?? '#8a93a3';
+}
+
+function badge_project_icon_url(array $badge): ?string
+{
+    $file = (string) ($badge['project_icon_file'] ?? '');
+    if ($file === '' || (int) ($badge['project_icon_approved'] ?? 0) !== 1) {
+        return null;
+    }
+    return url('/uploads/projects/' . rawurlencode($file));
+}
+
+/** Public path to a badge's custom artwork, or null. */
 function badge_image(array $badge): ?string
 {
+    $custom = (string) ($badge['image_file'] ?? '');
+    if ($custom !== '') {
+        return url('/uploads/badges/' . rawurlencode($custom));
+    }
     $label = ucwords(str_replace('-', ' ', (string) ($badge['slug'] ?? '')));
     foreach ([$label . '.svg', $label . '.png', $label . '@2x.png'] as $file) {
         $path = '/assets/img/Badges/' . $file;
@@ -348,20 +367,45 @@ function badge_image(array $badge): ?string
     return null;
 }
 
+function badge_art(array $badge, int $size = 44): string
+{
+    $name = e((string) ($badge['name'] ?? 'Badge'));
+    $rarity = \BBA\Models\Badge::normalizeRarity((string) ($badge['rarity'] ?? 'normal'));
+    $color = e(badge_rarity_color($badge));
+    $custom = (string) ($badge['image_file'] ?? '');
+    $style = 'width:' . $size . 'px;height:' . $size . 'px;--badge-rarity:' . $color . ';';
+
+    if ($custom !== '') {
+        $src = e(url('/uploads/badges/' . rawurlencode($custom)));
+        return '<span class="badge-art badge-art-custom" style="' . $style . '">'
+            . '<img class="badge-art-img" src="' . $src . '" alt="' . $name . '" width="' . $size . '" height="' . $size . '" loading="lazy">'
+            . '</span>';
+    }
+
+    $projectIcon = badge_project_icon_url($badge);
+    $bg = $projectIcon !== null
+        ? '<img class="badge-art-bg" src="' . e($projectIcon) . '" alt="" loading="lazy">'
+        : '';
+    $star = '<svg class="badge-art-star" viewBox="0 0 24 24" fill="white" aria-hidden="true"><path d="M12 2.8l2.95 5.98 6.6.96-4.78 4.66 1.13 6.58L12 17.9 6.1 21l1.13-6.58L2.45 9.74l6.6-.96L12 2.8z"/></svg>';
+    return '<span class="badge-art" data-rarity="' . e($rarity) . '" style="' . $style . '">'
+        . $bg
+        . '<span class="badge-art-tint"></span>'
+        . $star
+        . '<span class="badge-art-shine"></span>'
+        . '</span>';
+}
+
 /** Roblox-style badge: artwork only, with the name revealed on hover. Opens the badge page. */
 function badge_medal(array $badge, bool $showName = false): string
 {
-    $name = e((string) $badge['name']);
+    $name = e((string) ($badge['name'] ?? 'Badge'));
     $href = e(url('/badges/' . rawurlencode((string) ($badge['slug'] ?? ''))));
-    $image = badge_image($badge);
+    $rarity = e(\BBA\Models\Badge::rarityLabel((string) ($badge['rarity'] ?? 'normal')));
     $label = $showName ? '<span class="badge-medal-name">' . $name . '</span>' : '';
-    if ($image !== null) {
-        return '<a class="badge-medal-wrap has-tip" data-tooltip="' . $name . '" href="' . $href . '" aria-label="' . $name . '">'
-            . '<img class="badge-medal" src="' . e($image) . '" alt="' . $name
-            . '" width="44" height="44" loading="lazy">' . $label . '</a>';
-    }
-
-    return '<a class="badge-medal badge-medal-fallback" href="' . $href . '">' . $name . '</a>';
+    $tip = $name . ' (' . $rarity . ')';
+    return '<a class="badge-medal-wrap has-tip" data-tooltip="' . e($tip) . '" href="' . $href . '" aria-label="' . $name . '">'
+        . badge_art($badge, 44)
+        . $label . '</a>';
 }
 
 function is_super_account(array $account): bool

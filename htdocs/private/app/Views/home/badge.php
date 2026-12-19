@@ -2,7 +2,6 @@
 $badge = $badge ?? [];
 $holders = $holders ?? [];
 $holderCount = (int) ($holderCount ?? 0);
-$image = badge_image($badge);
 $rule = (string) ($badge['rule'] ?? 'manual');
 $automatic = $rule !== 'manual';
 $requirement = match ($rule) {
@@ -10,6 +9,7 @@ $requirement = match ($rule) {
     'account_30d' => 'Keep your account for at least 30 days.',
     default => 'Awarded by an administrator.',
 };
+$rarity = \BBA\Models\Badge::rarityLabel((string) ($badge['rarity'] ?? 'normal'));
 ?>
 <div class="page-head">
     <div>
@@ -24,14 +24,14 @@ $requirement = match ($rule) {
 
 <section class="card">
     <div class="card-body badge-page">
-        <?php if ($image !== null): ?>
-        <img class="badge-page-medal" src="<?= e($image) ?>" alt="<?= e((string) ($badge['name'] ?? 'Badge')) ?>" width="112" height="112">
-        <?php else: ?>
-        <span class="badge-page-medal badge-page-medal-fallback"><?= e((string) ($badge['name'] ?? 'Badge')) ?></span>
-        <?php endif; ?>
+        <div class="badge-page-medal"><?= badge_art($badge, 112) ?></div>
         <div class="badge-page-body">
             <p class="badge-page-description"><?= e((string) ($badge['description'] ?? 'No description yet.')) ?></p>
             <div class="meta-grid">
+                <div>
+                    <span class="mono-label">Rarity</span>
+                    <span class="meta-value"><?= e($rarity) ?></span>
+                </div>
                 <div>
                     <span class="mono-label">Type</span>
                     <span class="meta-value"><?= $automatic ? 'Automatic' : 'Manual' ?></span>

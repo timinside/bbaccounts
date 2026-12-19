@@ -46,13 +46,101 @@ $base = '/admin?tab=' . $tab . ($query !== '' ? '&q=' . rawurlencode($query) : '
 <nav class="tabs" aria-label="Administrator views">
     <a class="tab <?= $tab === 'accounts' ? 'is-active' : '' ?>" href="<?= e(url('/admin?tab=accounts')) ?>">Accounts</a>
     <a class="tab <?= $tab === 'projects' ? 'is-active' : '' ?>" href="<?= e(url('/admin?tab=projects')) ?>">Projects</a>
+    <a class="tab <?= $tab === 'badges' ? 'is-active' : '' ?>" href="<?= e(url('/admin?tab=badges')) ?>">Badges</a>
     <a class="tab <?= $tab === 'banners' ? 'is-active' : '' ?>" href="<?= e(url('/admin?tab=banners')) ?>">Banners</a>
     <a class="tab <?= $tab === 'referrals' ? 'is-active' : '' ?>" href="<?= e(url('/admin?tab=referrals')) ?>">Referrals</a>
     <a class="tab <?= $tab === 'maintenance' ? 'is-active' : '' ?>" href="<?= e(url('/admin?tab=maintenance')) ?>">Maintenance</a>
     <a class="tab <?= $tab === 'updates' ? 'is-active' : '' ?>" href="<?= e(url('/admin?tab=updates')) ?>">Updates</a>
 </nav>
 
-<?php if ($tab === 'banners'): ?>
+<?php if ($tab === 'badges'): ?>
+<section class="card">
+    <div class="card-head">
+        <div>
+            <h2>Badges</h2>
+            <p>All badges in the system (built-in and project). You can delete any badge.</p>
+        </div>
+        <span class="badge badge-accent"><?= (int) $total ?> total</span>
+    </div>
+    <form class="toolbar card-body" method="get" action="<?= e(url('/admin')) ?>">
+        <input type="hidden" name="tab" value="badges">
+        <input type="search" name="q" value="<?= e($query) ?>" placeholder="Search name, slug, description">
+        <button class="btn btn-secondary" type="submit">Search</button>
+        <?php if ($query !== ''): ?><a class="btn btn-ghost" href="<?= e(url('/admin?tab=badges')) ?>">Clear</a><?php endif; ?>
+    </form>
+</section>
+
+<?php if ($badges === []): ?>
+<section class="card" style="margin-top:20px"><div class="empty"><h3>No badges found</h3></div></section>
+<?php else: ?>
+<div class="list" style="margin-top:20px">
+    <?php foreach ($badges as $badge): ?>
+    <div class="list-row" style="align-items:flex-start">
+        <div style="display:flex;gap:12px;align-items:flex-start;min-width:0;flex:1">
+            <?= badge_art($badge, 44) ?>
+            <div class="list-main" style="min-width:0;flex:1">
+                <span class="list-title"><?= e((string) $badge['name']) ?> <span class="badge"><?= e(\BBA\Models\Badge::rarityLabel((string) ($badge['rarity'] ?? 'normal'))) ?></span></span>
+                <span class="list-sub mono">ID <?= (int) $badge['id'] ?> · <?= e((string) $badge['slug']) ?> · <?= e((string) ($badge['rule'] ?? 'manual')) ?><?= !empty($badge['project_name']) ? ' · project: ' . e((string) $badge['project_name']) : ' · built-in/global' ?></span>
+                <form method="post" action="<?= e(url('/admin/badges/' . (int) $badge['id'] . '/update')) ?>" class="form" style="margin-top:10px">
+                    <?= csrf_field() ?>
+                    <div class="field-grid">
+                        <div class="field">
+                            <label class="mono-label">Name</label>
+                            <input name="name" type="text" value="<?= e((string) $badge['name']) ?>" maxlength="60" minlength="2" required>
+                        </div>
+                        <div class="field">
+                            <label class="mono-label">Rarity</label>
+                            <select name="rarity">
+                                <?php foreach (\BBA\Models\Badge::RARITIES as $r): ?>
+                                <option value="<?= e($r) ?>" <?= selected((string) ($badge['rarity'] ?? 'normal'), $r) ?>><?= e(\BBA\Models\Badge::rarityLabel($r)) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="field" style="margin-top:8px">
+                        <label class="mono-label">Description</label>
+                        <input name="description" type="text" value="<?= e((string) ($badge['description'] ?? '')) ?>" maxlength="160">
+                    </div>
+                    <div class="btn-row" style="margin-top:8px">
+                        <button class="btn btn-sm btn-secondary" type="submit">Save</button>
+                    </div>
+                </form>
+                <div class="btn-row" style="margin-top:8px;align-items:center">
+                    <form method="post" action="<?= e(url('/admin/badges/' . (int) $badge['id'] . '/icon')) ?>" enctype="multipart/form-data" class="btn-row" style="gap:8px;align-items:center">
+                        <?= csrf_field() ?>
+                        <input type="file" name="icon" accept="image/png,image/jpeg,image/webp,image/gif" style="max-width:220px">
+                        <button class="btn btn-sm btn-ghost" type="submit">Upload icon</button>
+                    </form>
+                    <?php if (!empty($badge['image_file'])): ?>
+                    <form method="post" action="<?= e(url('/admin/badges/' . (int) $badge['id'] . '/icon/remove')) ?>">
+                        <?= csrf_field() ?>
+                        <button class="btn btn-sm btn-ghost" type="submit">Remove icon</button>
+                    </form>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+        <div class="list-actions">
+            <a class="btn btn-sm btn-ghost" href="<?= e(url('/badges/' . rawurlencode((string) $badge['slug']))) ?>"><?= icon('external') ?><span>View</span></a>
+            <form method="post" action="<?= e(url('/admin/badges/' . (int) $badge['id'] . '/delete')) ?>">
+                <?= csrf_field() ?>
+                <button class="btn btn-sm btn-danger" type="submit" data-confirm="Delete badge &quot;<?= e((string) $badge['name']) ?>&quot;? It will be removed from all accounts."><?= icon('trash') ?><span>Delete</span></button>
+            </form>
+        </div>
+    </div>
+    <?php endforeach; ?>
+</div>
+<?php endif; ?>
+
+<?php if ($pages > 1): ?>
+<div class="btn-row" style="margin-top:16px">
+    <?php if ($page > 1): ?><a class="btn btn-ghost" href="<?= e(url('/admin?tab=badges&q=' . rawurlencode($query) . '&page=' . ($page - 1))) ?>">Previous</a><?php endif; ?>
+    <span class="muted">Page <?= $page ?> / <?= $pages ?></span>
+    <?php if ($page < $pages): ?><a class="btn btn-ghost" href="<?= e(url('/admin?tab=badges&q=' . rawurlencode($query) . '&page=' . ($page + 1))) ?>">Next</a><?php endif; ?>
+</div>
+<?php endif; ?>
+
+<?php elseif ($tab === 'banners'): ?>
 <section class="card">
     <div class="card-head">
         <div>
