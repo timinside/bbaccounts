@@ -1,696 +1,185 @@
-<!doctype html>
-<html lang="en" data-theme="auto">
-<head>
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+  <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="dark light">
-    <meta name="theme-color" content="#0a0c10">
-    <title>Developer docs · bbaccounts</title>
-    <script src="../assets/js/theme.js?v=2.0.17"></script>
-    <link rel="stylesheet" href="../assets/css/app.css?v=2.0.17">
-    <link rel="icon" href="../assets/img/icon.svg?v=2.0.17" type="image/svg+xml">
-    <link rel="shortcut icon" href="../assets/img/icon.png?v=2.0.17" type="image/png">
-    <link rel="apple-touch-icon" href="../assets/img/icon.png?v=2.0.17">
-</head>
-<body class="site-body" data-leave-warning="https://bbaccounts.unaux.com/leave" data-trusted-sites='["bbaccounts.unaux.com"]' data-app-version="2.0.17">
-<header class="site-header">
-    <a class="brand" href="../index.html">
-        <img class="brand-mark" src="../assets/img/icon.svg?v=2.0.17" alt="" width="32" height="32">
-        <span class="brand-name">bbaccounts</span>
-    </a>
-    <nav class="site-nav" aria-label="Site">
-        <a href="index.html">Docs</a>
-        <a href="https://bbaccounts.unaux.com/p">Projects</a>
-        <a href="https://bbaccounts.unaux.com/u">Users</a>
-        <a href="../rules.html">Rules</a>
-        <a href="../privacy.html">Privacy</a>
-        <a href="../terms.html">Terms</a>
-                <a href="https://bbaccounts.unaux.com/login">Sign in</a>
-        <a class="btn btn-sm btn-primary" href="https://bbaccounts.unaux.com/register">Create account</a>
-                                <label class="lang-select-wrap" title="Language">
-            <span class="sr-only">Language</span>
-            <select class="lang-select" onchange="if(this.value)location.href=this.value">
-                <option value="index.html"  selected>EN</option>
-                <option value="index.ru.html"  >RU · Beta</option>
-            </select>
-        </label>
-                        <button class="icon-btn" type="button" data-theme-toggle aria-label="Change theme" title="Change theme">
-            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.9 4.9 1.4 1.4"/><path d="m17.7 17.7 1.4 1.4"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m4.9 19.1 1.4-1.4"/><path d="m17.7 6.3 1.4-1.4"/></svg><svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>        </button>
-            </nav>
-</header>
-
-
-<main class="site-main">
-        <div class="page-head">
-    <div>
-        <p class="mono-label">Developer</p>
-        <h1>Documentation</h1>
-        <p class="page-sub">Everything needed to connect a client to bbaccounts: the authorization flow, token endpoints, scopes, and errors.</p>
-    </div>
-</div>
-
-<div class="docs-layout">
-    <nav class="docs-nav" aria-label="Documentation">
-        <p class="mono-label">Guides</p>
-        <a href="docs-installation.html">Installation</a>
-        <p class="mono-label">Protocol</p>
-        <a href="#overview">Overview</a>
-        <a href="#flow">Authorization flow</a>
-        <a href="#direct">Direct requests</a>
-        <a href="#guard-api">Guard API</a>
-        <a href="#authorize">Authorization request</a>
-        <a href="#token">Token exchange</a>
-        <a href="#userinfo">User info</a>
-        <a href="#refresh">Refresh</a>
-        <a href="#revoke">Revoke</a>
-        <a href="#native">Desktop and native apps</a>
-        <p class="mono-label">Reference</p>
-        <a href="#scopes">Scopes</a>
-        <a href="#icons">Profile icons</a>
-        <a href="#profile-api">Profile API</a>
-        <a href="#points-api">Points API</a>
-        <a href="#friends-api">Friends API</a>
-        <a href="#badges-api">Badges API</a>
-        <a href="#cells-api">Cells API</a>
-        <a href="#teams-api">Teams API</a>
-        <a href="#errors">Errors</a>
-        <a href="#projects">Projects and keys</a>
-        <a href="#accounts">Accounts and recovery</a>
-        <a href="#social">Social sign-in</a>
-        <a href="#examples">Examples</a>
-        <a href="#still-not-clear">Still not clear?</a>
-    </nav>
-
-    <div class="docs-body">
-        <section id="overview">
-            <h2>Overview</h2>
-            <p>bbaccounts implements the OAuth 2.0 authorization code grant with PKCE. It issues opaque Bearer tokens rather than JWTs; validate them by calling the user info endpoint. Every credential is scoped to one project.</p>
-            <p class="callout">
-                <strong>Do I need my own authorization server?</strong> No. bbaccounts is the authorization server. Your app redirects users to bbaccounts, receives an authorization code, and exchanges it for tokens on your backend.            </p>
-            <div class="table-wrap">
-                <table>
-                    <thead><tr><th>Endpoint</th><th>Method</th><th>Purpose</th></tr></thead>
-                    <tbody>
-                        <tr><td><code>/oauth/authorize</code></td><td>GET</td><td>Start authorization, render sign-in or consent</td></tr>
-                        <tr><td><code>/oauth/authorize</code></td><td>POST</td><td>Submit the consent decision</td></tr>
-                        <tr><td><code>/oauth/token</code></td><td>POST</td><td>Exchange a code or refresh token</td></tr>
-                        <tr><td><code>/oauth/userinfo</code></td><td>GET, POST</td><td>Read the authorized profile</td></tr>
-                        <tr><td><code>/oauth/revoke</code></td><td>POST</td><td>Revoke an access or refresh token</td></tr>
-                        <tr><td><code>/api/guard</code></td><td>GET</td><td>Read the Guard secret and current code</td></tr>
-                    </tbody>
-                </table>
-            </div>
-            <p>All production URLs use <code>https://</code>. The base URL for this instance is <code>https://bbaccounts.unaux.com</code>.</p>
-        </section>
-
-        <section id="direct">
-            <h2>Direct requests</h2>
-            <div style="border:2px solid var(--accent,#6c8cff);background:color-mix(in srgb,var(--accent,#6c8cff) 12%,transparent);border-radius:12px;padding:18px 20px;margin:16px 0 20px;overflow-wrap:anywhere;word-break:break-word">
-                <p style="margin:0 0 8px;font-weight:700;font-size:1.08rem">Client secret is NOT an access token</p>
-                <p style="margin:0 0 12px">Do not pass <code>client_secret</code> as <code>Authorization: Bearer</code> or <code>?access_token=</code>. The client secret is used only when exchanging an authorization code for tokens.</p>
-                <p style="margin:0 0 8px;font-weight:600">How to get an access token</p>
-                <ol style="margin:0;padding-left:20px;display:grid;gap:6px">
-                    <li>Create a project in Developer, set Redirect URI/scopes, and create a credential. Save <code>client_id</code> and <code>client_secret</code> (confidential clients).</li>
-                    <li>Redirect the user to <code>GET /oauth/authorize?response_type=code&amp;client_id=...&amp;redirect_uri=...&amp;scope=profile%20email&amp;state=...&amp;code_challenge=...&amp;code_challenge_method=S256</code>.</li>
-                    <li>After redirect, exchange <code>code</code> on your server: <code>POST /oauth/token</code> with <code>grant_type=authorization_code</code>, <code>code</code>, <code>redirect_uri</code>, <code>client_id</code>, <code>code_verifier</code>, and <code>client_secret</code> for confidential clients.</li>
-                    <li>The response contains <code>access_token</code> (~1 hour) and <code>refresh_token</code>. Use the token: <code>Authorization: Bearer &lt;access_token&gt;</code> or <code>?access_token=...</code></li>
-                </ol>
-            </div>
-            <p>Once you have an access token, every endpoint is a plain HTTPS call to the hosted domain. No SDK is needed. The token identifies the account; you do not pass an account ID separately for token-based endpoints.</p>
-            <p>You can send the token in three ways (all supported):</p>
-            <div class="code-block">
-                <pre><code># 1) Authorization header (recommended)
-curl -i "https://bbaccounts.unaux.com/oauth/userinfo" \
-  -H "Authorization: Bearer ACCESS_TOKEN"
-
-# 2) Query parameter
-curl -i "https://bbaccounts.unaux.com/oauth/userinfo?access_token=ACCESS_TOKEN"
-
-# 3) token= query parameter (alias)
-curl -i "https://bbaccounts.unaux.com/api/profile?username=timinside"</code></pre>
-            </div>
-            <p>On shared hosting, some proxies strip the <code>Authorization</code> header. If you get <code>invalid_token</code> with a valid token, retry with <code>?access_token=...</code> or <code>?token=...</code>. Also send a User-Agent header; some hosts return an anti-bot challenge page to requests without one.</p>
-            <p class="field-hint" style="border-left:3px solid var(--warn,#e6a23c);padding-left:12px;margin-top:12px">
-                <strong>unaux.com / ProFreeHost limitation:</strong> this host may show a JavaScript anti-bot challenge (<code>aes.js</code>, sets a <code>__test</code> cookie) before PHP runs. Plain <code>curl</code> cannot execute that JavaScript, so the request may never reach the bbaccounts API. Easy workaround: use the Python stdlib script below (<code>examples/python/bb-unaux.py</code>, no pip) to solve the challenge automatically, or reuse a browser <code>__test</code> cookie in curl. This is a hosting limitation, not an API token problem.            </p>
-            <p><strong>Workarounds for curl:</strong></p>
-            <div class="code-block">
-                <pre><code># 1) Reuse the __test cookie from your browser (works until the cookie expires/IP changes).
-#    Open https://bbaccounts.unaux.com/ in a browser, pass the challenge, then copy the __test cookie
-#    value from DevTools -> Application/Storage -> Cookies.
-curl -i -A "Mozilla/5.0" \
-  -H "Cookie: __test=PASTE_COOKIE_VALUE_HERE" \
-  "https://bbaccounts.unaux.com/oauth/userinfo?access_token=ACCESS_TOKEN"
-
-# 2) Save/reuse cookies with a cookie jar (useful after you have a valid __test cookie).
-curl -i -A "Mozilla/5.0" -c bb-cookies.txt -b bb-cookies.txt \
-  -H "Cookie: __test=PASTE_COOKIE_VALUE_HERE" \
-  "https://bbaccounts.unaux.com/api/profile?username=timinside"
-
-# 3) POST example with browser-like headers + __test cookie.
-curl -i -A "Mozilla/5.0" \
-  -H "Cookie: __test=PASTE_COOKIE_VALUE_HERE" \
-  -H "Content-Type: application/json" \
-  -X POST "https://bbaccounts.unaux.com/api/points?access_token=ACCESS_TOKEN" \
-  -d '{"amount":10}'</code></pre>
-            </div>
-            <p><strong>Python (no pip, stdlib only) - solves the challenge automatically:</strong></p>
-            <p>
-                <a class="btn btn-secondary" href="https://timinside.github.io/bbaccounts/downloads/bb-unaux.py" download="bb-unaux.py">Download bb-unaux.py v1.0</a>
-            </p>
-            <p class="field-hint">Save the file and run it with Python 3. No pip dependencies. Also available as <code>examples/python/bb-unaux.py</code> in the repo.</p>
-            <div class="code-block">
-                <pre><code># Linux / macOS
-python3 bb-unaux.py "https://bbaccounts.unaux.com/api/profile?username=timinside"
-python3 bb-unaux.py "https://bbaccounts.unaux.com/api/points?access_token=ACCESS_TOKEN" POST '{"amount":10}'
-
-# Windows cmd
-python bb-unaux.py "https://bbaccounts.unaux.com/api/profile?username=timinside"
-python bb-unaux.py "https://bbaccounts.unaux.com/api/points?access_token=ACCESS_TOKEN" POST "{\"amount\":10}"</code></pre>
-            </div>
-            <p>For reliable server-side access, disable the challenge for <code>/api/*</code> and <code>/oauth/*</code> in the hosting panel if available, or put a domain/proxy in front that forwards requests directly to PHP. Browser-based user flows are not affected.</p>
-            <div class="code-block">
-                <pre><code># Normal examples (work when no anti-bot challenge is in front of PHP)
-curl -i -A "MyApp/1.0" "https://bbaccounts.unaux.com/oauth/userinfo?access_token=ACCESS_TOKEN"
-
-# POST with JSON body and Authorization header
-curl -i -A "MyApp/1.0" -X POST "https://bbaccounts.unaux.com/api/points" \
-  -H "Authorization: Bearer ACCESS_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"amount":10}'
-
-# POST with token in query
-curl -i -A "MyApp/1.0" -X POST "https://bbaccounts.unaux.com/api/points?access_token=ACCESS_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"amount":-5}'</code></pre>
-            </div>
-            <p><code>/oauth/userinfo</code> uses the scopes you approved. The <code>/api/*</code> endpoints need the matching verified-project scope: <code>profile</code>, <code>points</code>, <code>friends</code>, <code>badges</code> or <code>teams</code>. A missing scope returns <code>insufficient_scope</code>.</p>
-        </section>
-
-        <section id="guard-api">
-            <h2>Guard API</h2>
-            <p>The <code>guard</code> scope lets a verified companion app read the account's TOTP secret and current code, so it can show a rotating code locally. Enable Guard under <strong>Account → Security</strong> first.</p>
-            <div class="code-block">
-                <pre><code>GET https://bbaccounts.unaux.com/api/guard
-Authorization: Bearer ACCESS_TOKEN</code></pre>
-            </div>
-            <p>The response contains <code>enabled</code>, <code>secret</code>, <code>code</code>, <code>digits</code>, <code>period</code> and <code>expires_in</code>. Enter the displayed code in the sign-in form to confirm a login; each code is accepted once.</p>
-            <p>On the same computer, running <code>bbaccounts --service</code> lets the sign-in page ask the desktop window for approval instead. Set <code>guard.service_url</code> to <code>http://localhost:53683/confirm</code> in <code>config.local.php</code>; leave it empty on a hosted install. The page posts <code>{"email","app","ip","user_agent"}</code> and expects <code>{"approved":true}</code>. Denial or an unreachable service falls back to the code field.</p>
-        </section>
-
-        <section id="flow">
-            <h2>Authorization flow</h2>
-            <ol>
-                <li>Your app creates a PKCE verifier and sends the user to the authorization endpoint with its S256 challenge and a <code>state</code> value.</li>
-                <li>bbaccounts signs the user in if needed, then shows the consent screen unless a matching consent already exists.</li>
-                <li>On approval, the browser returns to your registered redirect URI with a one-time <code>code</code> and your unchanged <code>state</code>.</li>
-                <li>Your server exchanges the code and verifier for an access token and a refresh token.</li>
-                <li>Call <code>/oauth/userinfo</code> with the access token. Refresh before the hour is up.</li>
-            </ol>
-            <p>Authorization codes live for 10 minutes and can be used once. Access tokens live for one hour. Refresh tokens live for 30 days and rotate on every use.</p>
-        </section>
-
-        <section id="authorize">
-            <h2>Authorization request</h2>
-            <p>Send the browser to this endpoint as a top-level navigation:</p>
-            <div class="code-block">
-                <pre><code>GET https://bbaccounts.unaux.com/oauth/authorize
-  ?client_id=YOUR_CLIENT_ID
-  &amp;redirect_uri=https%3A%2F%2Fapp.example.com%2Fcallback
-  &amp;response_type=code
-  &amp;scope=profile%20email
-  &amp;state=RANDOM_NONCE
-  &amp;code_challenge=BASE64URL_SHA256_OF_VERIFIER
-  &amp;code_challenge_method=S256</code></pre>
-            </div>
-            <div class="table-wrap">
-                <table>
-                    <thead><tr><th>Parameter</th><th>Required</th><th>Notes</th></tr></thead>
-                    <tbody>
-                        <tr><td><code>client_id</code></td><td>yes</td><td>A credential client ID from the project page</td></tr>
-                        <tr><td><code>redirect_uri</code></td><td>yes</td><td>Must exactly match a registered URI</td></tr>
-                        <tr><td><code>response_type</code></td><td>yes</td><td>Only <code>code</code> is supported</td></tr>
-                        <tr><td><code>scope</code></td><td>no</td><td><code>profile email</code> is the default</td></tr>
-                        <tr><td><code>state</code></td><td>recommended</td><td>Returned unchanged; compare it to your stored value</td></tr>
-                        <tr><td><code>code_challenge</code></td><td>recommended</td><td>43-128 characters after base64url encoding. Required for public clients</td></tr>
-                        <tr><td><code>code_challenge_method</code></td><td>no</td><td><code>S256</code> by default; <code>plain</code> accepted with a 43+ character challenge</td></tr>
-                        <tr><td><code>prompt</code></td><td>no</td><td><code>consent</code> forces the consent screen again</td></tr>
-                    </tbody>
-                </table>
-            </div>
-            <p>Denial or a bad request redirects back with <code>error</code> and <code>error_description</code>. If the client ID or redirect URI itself is wrong, bbaccounts shows an error page instead of redirecting, because the destination cannot be trusted.</p>
-        </section>
-
-        <section id="token">
-            <h2>Token exchange</h2>
-            <p>Exchange the code from a server-side request. Authenticate with HTTP Basic or send the credentials in the body.</p>
-            <div class="code-block">
-                <pre><code>POST https://bbaccounts.unaux.com/oauth/token
-Content-Type: application/x-www-form-urlencoded
-
-grant_type=authorization_code
-&amp;code=RETURNED_CODE
-&amp;redirect_uri=https%3A%2F%2Fapp.example.com%2Fcallback
-&amp;client_id=YOUR_CLIENT_ID
-&amp;client_secret=YOUR_CLIENT_SECRET
-&amp;code_verifier=YOUR_PKCE_VERIFIER</code></pre>
-            </div>
-            <p>Response:</p>
-            <div class="code-block">
-                <pre><code>{
-  "access_token": "…",
-  "token_type": "Bearer",
-  "expires_in": 3600,
-  "refresh_token": "…",
-  "scope": "profile email"
-}</code></pre>
-            </div>
-            <p>The request must repeat the same <code>redirect_uri</code> used during authorization. If the code was issued with a challenge, the verifier is mandatory. A public client may omit the secret only when PKCE was used.</p>
-        </section>
-
-        <section id="userinfo">
-            <h2>User info</h2>
-            <p>
-                Returns the account that owns the access token. You do not pass a username or account ID here; the token already identifies the account.
-            </p>
-            <div class="code-block">
-                <pre><code># Recommended: Authorization header
-curl -i -A "MyApp/1.0" "https://bbaccounts.unaux.com/oauth/userinfo" \
-  -H "Authorization: Bearer ACCESS_TOKEN"
-
-# Also works: token in URL
-curl -i -A "MyApp/1.0" "https://bbaccounts.unaux.com/oauth/userinfo?access_token=ACCESS_TOKEN"
-
-# Also works: POST
-curl -i -A "MyApp/1.0" -X POST "https://bbaccounts.unaux.com/oauth/userinfo" \
-  -H "Authorization: Bearer ACCESS_TOKEN"</code></pre>
-            </div>
-            <p>Fields depend on the granted scopes:</p>
-            <div class="code-block">
-                <pre><code>{
-  "sub": "42",
-  "display_name": "Example User",
-  "username": "example_user",
-  "description": "Builds small tools.",
-  "status_text": "Building something cool.",
-  "avatar_url": "https://bbaccounts.unaux.com/avatar/42.svg",
-  "email": "user@example.com",
-  "email_verified": false,
-  "social": { "github": "octocat" },
-  "updated_at": "2026-11-09T12:00:00+00:00"
-}</code></pre>
-            </div>
-            <p><code>sub</code> is the stable account ID. Store it as the external identifier; email addresses can change. <code>email_verified</code> is always false on this instance because there is no email delivery.</p>
-            <p><code>social</code> maps each linked provider to its username. The master switch is <strong>Profile → Privacy</strong>, and each provider is opted in separately under <a href="https://bbaccounts.unaux.com/account/connections?tab=social">Account → Connections</a>.</p>
-        </section>
-
-        <section id="refresh">
-            <h2>Refresh</h2>
-            <div class="code-block">
-                <pre><code>POST https://bbaccounts.unaux.com/oauth/token
-Content-Type: application/x-www-form-urlencoded
-
-grant_type=refresh_token
-&amp;refresh_token=CURRENT_REFRESH_TOKEN
-&amp;client_id=YOUR_CLIENT_ID
-&amp;client_secret=YOUR_CLIENT_SECRET</code></pre>
-            </div>
-            <p>The response has the same shape as the code exchange. Both tokens are replaced: save the new refresh token, because the old one stops working. A failed refresh means the user must authorize again.</p>
-        </section>
-
-        <section id="revoke">
-            <h2>Revoke</h2>
-            <div class="code-block">
-                <pre><code>POST https://bbaccounts.unaux.com/oauth/revoke
-Content-Type: application/x-www-form-urlencoded
-
-token=ACCESS_OR_REFRESH_TOKEN
-&amp;client_id=YOUR_CLIENT_ID
-&amp;client_secret=YOUR_CLIENT_SECRET</code></pre>
-            </div>
-            <p>Revoking an access token or its refresh token invalidates the pair. Users can also revoke a whole project from their authorized apps page, which removes consent, tokens, and unused codes at once.</p>
-        </section>
-
-        <section id="native">
-            <h2>Desktop and native apps</h2>
-            <p>Desktop, CLI, and single-page apps cannot keep a client secret. Create a credential with <strong>Public client</strong> enabled, use PKCE with <code>S256</code>, and omit <code>client_secret</code> when exchanging the code and refreshing tokens.</p>
-            <p>Open the authorization page in the system browser, not an embedded web view. Listen on a loopback address and register that exact URI on the project. A fixed port keeps the exact match simple; the example below uses <code>http://localhost:53682/callback</code>.</p>
-            <div class="code-block">
-                <pre><code>POST https://bbaccounts.unaux.com/oauth/token
-Content-Type: application/x-www-form-urlencoded
-
-grant_type=authorization_code
-&amp;code=RETURNED_CODE
-&amp;redirect_uri=http%3A%2F%2Flocalhost%3A53682%2Fcallback
-&amp;client_id=PUBLIC_CLIENT_ID
-&amp;code_verifier=YOUR_PKCE_VERIFIER</code></pre>
-            </div>
-            <p>Store access and refresh tokens in the OS credential store: DPAPI or Credential Manager on Windows, Secret Service on Linux. The sample at <code>examples/desktop</code> is a Windows-only WinForms <code>net10.0-windows</code> app using <code>HttpListener</code> and DPAPI. The <code>examples/php-web</code> and <code>examples/python</code> folders contain minimal web examples with no dependencies.</p>
-        </section>
-
-        <section id="scopes">
-            <h2>Scopes</h2>
-            <div class="table-wrap">
-                <table>
-                    <thead><tr><th>Scope</th><th>Grants</th></tr></thead>
-                    <tbody>
-                        <tr><td><code>profile</code></td><td><code>display_name</code>, <code>username</code>, <code>description</code>, <code>status_text</code>, <code>avatar_url</code>, and <code>social</code> for providers the account chose to share</td></tr>
-                        <tr><td><code>email</code></td><td><code>email</code>, <code>email_verified</code></td></tr>
-                        <tr><td><code>guard</code></td><td>Read the Guard secret and current six-digit code through the Guard API (verified projects only)</td></tr>
-                        <tr><td><code>points</code></td><td>Read and change the account&#039;s point balance through the Points API (verified projects only)</td></tr>
-                        <tr><td><code>friends</code></td><td>Read and manage the account&#039;s friends through the Friends API (verified projects only)</td></tr>
-                        <tr><td><code>badges</code></td><td>Create custom badges and issue them to accounts through the Badges API (verified projects only)</td></tr>
-                        <tr><td><code>teams</code></td><td>Read the account&#039;s team memberships and subscriptions through the Teams API (verified projects only)</td></tr>
-                        <tr><td><code>cells</code></td><td>Create, read, update and delete project storage cells through the Cells API (verified projects only)</td></tr>
-                    </tbody>
-                </table>
-            </div>
-            <p>Requesting any other scope returns <code>invalid_scope</code>. Omitting <code>scope</code> asks for the standard scopes; <code>guard</code> must be requested explicitly.</p>
-        </section>
-
-        <section id="icons">
-            <h2>Profile icons</h2>
-            <p>Small icons appear right after a display name. Hover or focus one to read what it means.</p>
-            <div class="table-wrap">
-                <table>
-                    <thead><tr><th>Icon</th><th>Meaning</th></tr></thead>
-                    <tbody>
-                        <tr><td>Gold check</td><td>The profile or project has a gold verification check, granted by an administrator.</td></tr>
-                        <tr><td>Blue check</td><td>A regular verification check, granted by an administrator.</td></tr>
-                        <tr><td>Shield (red)</td><td>Admin role.</td></tr>
-                        <tr><td>Code brackets</td><td>Developer role.</td></tr>
-                        <tr><td>Shield (orange)</td><td>Tester role.</td></tr>
-                        <tr><td>Shield (blue)</td><td>Moderator role.</td></tr>
-                        <tr><td>Red exclamation</td><td>The account is banned until the date in the tooltip.</td></tr>
-                        <tr><td>Blue snowflake</td><td>The account is frozen until the date in the tooltip.</td></tr>
-                        <tr><td>Orange triangle</td><td>An administrator left a warning note. The full note appears in a warning box on the profile and as this icon next to the owner on a project sign-in page.</td></tr>
-                    </tbody>
-                </table>
-            </div>
-            <p>Role icons can be hidden by the account owner in Privacy settings. Verification, status, and warning marks are always shown.</p>
-        </section>
-
-        <section id="points-api">
-            <h2>Points API</h2>
-            <p>Read or change the point balance of the account that owns the token. The token identifies the account; no account ID is needed. Requires a verified project and the <code>points</code> scope.</p>
-            <div class="code-block">
-                <pre><code># Read balance
-curl -i -A "MyApp/1.0" "https://bbaccounts.unaux.com/api/points" \
-  -H "Authorization: Bearer ACCESS_TOKEN"
-
-# Add 10 points
-curl -i -A "MyApp/1.0" -X POST "https://bbaccounts.unaux.com/api/points" \
-  -H "Authorization: Bearer ACCESS_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"amount":10}'
-
-# Spend 5 points (token in URL also works)
-curl -i -A "MyApp/1.0" -X POST "https://bbaccounts.unaux.com/api/points?access_token=ACCESS_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"amount":-5}'</code></pre>
-            </div>
-            <p>
-                Response: <code>{"points": 42}</code>. Amount must be a non-zero whole number between −10,000 and 10,000. The balance never goes below zero.            </p>
-        </section>
-
-        <section id="friends-api">
-            <h2>Friends API</h2>
-            <p>Manage the friend list of the token owner. The token identifies the account. Requires a verified project and <code>friends</code> scope.</p>
-            <div class="code-block">
-                <pre><code># List friends
-curl -i -A "MyApp/1.0" "https://bbaccounts.unaux.com/api/friends" \
-  -H "Authorization: Bearer ACCESS_TOKEN"
-
-# Send friend request by username
-curl -i -A "MyApp/1.0" -X POST "https://bbaccounts.unaux.com/api/friends" \
-  -H "Authorization: Bearer ACCESS_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"username":"timinside"}'
-
-# Remove friend / cancel request (42 is the friend's account ID)
-curl -i -A "MyApp/1.0" -X POST "https://bbaccounts.unaux.com/api/friends/42/remove" \
-  -H "Authorization: Bearer ACCESS_TOKEN"</code></pre>
-            </div>
-            <p><code>GET</code> returns <code>count</code>, <code>limit</code>, <code>friends</code>, <code>incoming</code>, and <code>outgoing</code>. <code>POST /api/friends</code> returns <code>state</code>: <code>sent</code>, <code>pending</code>, <code>accepted</code>, or <code>friends</code>.</p>
-        </section>
-
-        <section id="profile-api">
-            <h2>Profile API</h2>
-            <p>Read a public profile. Pass <code>username</code> to select the account. Without a token, only public base profile data is returned. With a verified project token (<code>profile</code> scope), the token identifies who is asking; omit <code>username</code> to read the token owner's own profile.</p>
-            <div class="code-block">
-                <pre><code># Read a public profile without an access token
-curl -i -A "MyApp/1.0" "https://bbaccounts.unaux.com/api/profile?username=timinside"
-
-# Read your own profile (account identified by token)
-curl -i -A "MyApp/1.0" "https://bbaccounts.unaux.com/api/profile" \
-  -H "Authorization: Bearer ACCESS_TOKEN"
-
-# Read another account with token (friend/self can see full private fields)
-curl -i -A "MyApp/1.0" "https://bbaccounts.unaux.com/api/profile?username=timinside" \
-  -H "Authorization: Bearer ACCESS_TOKEN"</code></pre>
-            </div>
-            <p>Private profiles return only avatar, banner, background, display name and username; other fields are <code>none</code> unless the viewer is the owner or an accepted friend. Unknown accounts return <code>404</code>.</p>
-        </section>
-
-        <section id="badges-api">
-            <h2>Badges API</h2>
-            <p>Create and issue badges for your verified project. Requires <code>badges</code> scope. Badges are created on the project settings page or through this API. Each badge has a numeric <code>id</code> - use that ID to issue it.</p>
-            <div class="code-block">
-                <pre><code># List project badges
-curl -i -A "MyApp/1.0" "https://bbaccounts.unaux.com/api/badges" \
-  -H "Authorization: Bearer ACCESS_TOKEN"
-
-# Create a badge
-curl -i -A "MyApp/1.0" -X POST "https://bbaccounts.unaux.com/api/badges" \
-  -H "Authorization: Bearer ACCESS_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"name":"Beta Tester","description":"Tested the beta"}'
-
-# Issue badge by badge ID to a user by username
-curl -i -A "MyApp/1.0" -X POST "https://bbaccounts.unaux.com/api/badges/12/issue" \
-  -H "Authorization: Bearer ACCESS_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"username":"timinside"}'</code></pre>
-            </div>
-            <p>Issuing a badge again is safe. A project can only issue its own badges. The issue endpoint accepts the badge ID in the URL.</p>
-        </section>
-
-        <section id="cells-api">
-            <h2>Cells API</h2>
-            <p>Store small project data in cells. Requires a verified project and <code>cells</code> scope. Each cell has a numeric <code>id</code>, a <code>key</code>, and a <code>value</code> up to 256KB. A cell can be project-scoped or bound to a user (<code>username</code>).</p>
-            <div class="table-wrap">
-                <table>
-                    <thead><tr><th>Endpoint</th><th>Method</th><th>Purpose</th></tr></thead>
-                    <tbody>
-                        <tr><td><code>/api/cells</code></td><td>GET</td><td>List cells (filter by <code>username</code>, <code>key</code>, <code>scope=project</code>)</td></tr>
-                        <tr><td><code>/api/cells</code></td><td>POST</td><td>Create or update a cell by key (upsert)</td></tr>
-                        <tr><td><code>/api/cells/{id}</code></td><td>GET</td><td>Read a cell including its value</td></tr>
-                        <tr><td><code>/api/cells/{id}</code></td><td>PUT/POST</td><td>Update cell value</td></tr>
-                        <tr><td><code>/api/cells/{id}</code></td><td>DELETE</td><td>Delete a cell</td></tr>
-                    </tbody>
-                </table>
-            </div>
-            <div class="code-block">
-                <pre><code># Create/update a project-scoped cell
-curl -i -A "MyApp/1.0" -X POST "https://bbaccounts.unaux.com/api/cells" \
-  -H "Authorization: Bearer ACCESS_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"key":"welcome_message","value":"Hello!"}'
-
-# Create/update a user-bound cell
-curl -i -A "MyApp/1.0" -X POST "https://bbaccounts.unaux.com/api/cells" \
-  -H "Authorization: Bearer ACCESS_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"key":"save_slot_1","value":"{\"level\":3}","username":"timinside"}'
-
-# List cells for a user
-curl -i -A "MyApp/1.0" "https://bbaccounts.unaux.com/api/cells?username=timinside" \
-  -H "Authorization: Bearer ACCESS_TOKEN"
-
-# Read / update / delete by cell ID
-curl -i -A "MyApp/1.0" "https://bbaccounts.unaux.com/api/cells/42" -H "Authorization: Bearer ACCESS_TOKEN"
-curl -i -A "MyApp/1.0" -X PUT "https://bbaccounts.unaux.com/api/cells/42" \
-  -H "Authorization: Bearer ACCESS_TOKEN" -H "Content-Type: application/json" \
-  -d '{"value":"new value"}'
-curl -i -A "MyApp/1.0" -X DELETE "https://bbaccounts.unaux.com/api/cells/42" \
-  -H "Authorization: Bearer ACCESS_TOKEN"</code></pre>
-            </div>
-            <p>List responses omit <code>value</code>; fetch a cell by ID to read its value. Project-bound and user-bound cells with the same key are different cells.</p>
-        </section>
-
-        <section id="teams-api">
-            <h2>Teams API</h2>
-            <p>Read the token owner's teams. Requires a verified project and <code>teams</code> scope. The token identifies the account.</p>
-            <div class="code-block">
-                <pre><code>curl -i -A "MyApp/1.0" "https://bbaccounts.unaux.com/api/teams" \
-  -H "Authorization: Bearer ACCESS_TOKEN"
-
-# Token in URL also works
-curl -i -A "MyApp/1.0" "https://bbaccounts.unaux.com/api/teams?access_token=ACCESS_TOKEN"</code></pre>
-            </div>
-            <p>Returns <code>count</code> and <code>teams</code>. Each team includes <code>id</code>, <code>name</code>, <code>slug</code>, your <code>role</code>, <code>subscribed</code>, and <code>members</code>.</p>
-        </section>
-
-        <section id="errors">
-            <h2>Errors</h2>
-            <p>Token endpoint failures return JSON with an HTTP status and these fields:</p>
-            <div class="code-block">
-                <pre><code>{ "error": "invalid_grant", "error_description": "The authorization code is invalid or expired." }</code></pre>
-            </div>
-            <div class="table-wrap">
-                <table>
-                    <thead><tr><th>Error</th><th>Meaning</th></tr></thead>
-                    <tbody>
-                        <tr><td><code>invalid_request</code></td><td>A required parameter is missing or malformed</td></tr>
-                        <tr><td><code>invalid_client</code></td><td>Unknown client, wrong secret, or missing client authentication</td></tr>
-                        <tr><td><code>invalid_grant</code></td><td>Code or refresh token invalid, expired, or already used</td></tr>
-                        <tr><td><code>invalid_scope</code></td><td>A requested scope is not supported</td></tr>
-                        <tr><td><code>unsupported_grant_type</code></td><td>Not <code>authorization_code</code> or <code>refresh_token</code></td></tr>
-                        <tr><td><code>invalid_token</code></td><td>Bearer token rejected by the user info endpoint</td></tr>
-                        <tr><td><code>slow_down</code></td><td>Too many token requests from one IP</td></tr>
-                        <tr><td><code>access_denied</code></td><td>The user pressed Deny</td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </section>
-
-        <section id="projects">
-            <h2>Projects and keys</h2>
-            <div style="border:2px solid var(--accent,#6c8cff);background:color-mix(in srgb,var(--accent,#6c8cff) 12%,transparent);border-radius:12px;padding:18px 20px;margin:16px 0 20px;overflow-wrap:anywhere;word-break:break-word">
-                <p style="margin:0 0 8px;font-weight:700;font-size:1.08rem">What the Projects tab is for</p>
-                <p style="margin:0 0 10px">The <strong>Developer → Projects</strong> tab is where you set up and manage apps that use bbaccounts OAuth/API.</p>
-                <ul style="margin:0;padding-left:20px;display:grid;gap:6px">
-                    <li><strong>Create a project</strong> - register your app/game/service that will sign users in with bbaccounts.</li>
-                    <li><strong>Redirect URIs</strong> - add exact callback URLs where bbaccounts can return users after authorization.</li>
-                    <li><strong>Client credentials</strong> - create labeled keys; get <code>client_id</code> and a one-time <code>client_secret</code> for OAuth token exchange.</li>
-                    <li><strong>Branding/settings</strong> - edit project name, description, logo, and other project details shown to users.</li>
-                    <li><strong>Manage access</strong> - revoke a key, rotate credentials, or delete a project when it is no longer needed.</li>
-                </ul>
-            </div>
-            <p>Developer access is enabled manually on an account. Once enabled, the developer page lets you create projects, edit branding, register redirect URIs, and issue labeled client credentials. A project can hold up to ten active credentials, so you can rotate one without breaking another integration.</p>
-            <p>A regular credential gets a secret shown once at creation; if it is lost, revoke that key and create a new one. A <strong>public client</strong> has no secret at all and must use PKCE. Use public clients for desktop apps, CLIs, and browser-only apps. Deleting a project cascades to its redirect URIs, credentials, authorization codes, tokens, and user consents.</p>
-        </section>
-
-        <section id="accounts">
-            <h2>Accounts and recovery</h2>
-            <p>Accounts use email and password. Because this instance cannot send email, there is no verification link and no reset email. Each account receives ten single-use recovery codes at registration; they can be regenerated from the security page with the current password. A code resets the password and is consumed on use.</p>
-            <p>Changing a password signs out every other session. Sessions last 30 days and slide forward while active. Users can inspect and revoke devices from the security page, and switch between accounts already signed in on the same device without a password. Each account can publish a public profile at <code>/u/{username}</code> with a unique <code>@username</code>, a short description, roles, selected social providers, and up to three showcases: custom text, active projects, Badge Earned, media uploads, GitHub repositories, links, Friends, or Best friends. Badge Earned and Friends are always present and can only be turned off, never removed. Media is an image or video upload and costs 20 points each time; removing it does not refund the points. Earned badges appear only inside the Badge Earned showcase, as artwork with the name shown on hover. Writing <code>@username</code> in a description or showcase links to that profile.</p>
-            <p>Other signed-in people can like a profile once. A like is worth 2 points to the profile owner, and each accepted friendship earns 5 points for both people. 15 points buy one extra showcase slot (up to ten) or 15 points buy 10 extra friend slots (up to thirty; the base limit is twenty). Rules are published at <code>/rules</code>; blocks, rate limits, unique identities, and self-like prevention are enforced without an administrator online.</p>
-        </section>
-
-        <section id="social">
-            <h2>Social sign-in</h2>
-            <p>Google, GitHub, and Discord sign-in appear on the login page when the instance has credentials for them in <code>private/config/config.php</code>. Each provider links only to an existing account when its verified email matches. Social sign-in never creates an account: register with email first, then connect the provider.</p>
-            <p>Linked providers do not replace your password. Set one in Security if you signed up with email and password. A provider cannot be disconnected if it is the only way to sign in.</p>
-            <p>Provider setup lives in the main README: create the OAuth app, set the callback to <code>https://bbaccounts.unaux.com/oauth/social/google/callback</code>, <code>https://bbaccounts.unaux.com/oauth/social/github/callback</code>, <code>https://bbaccounts.unaux.com/oauth/social/discord/callback</code>, <code>https://bbaccounts.unaux.com/oauth/social/yandex/callback</code>, or <code>https://bbaccounts.unaux.com/oauth/social/apple/callback</code>, and fill in the required credentials. See <code>OAUTH-SETUP.md</code> for each provider. Apple requires a Service ID, Team ID, Key ID, and private key. Steam is not a sign-in provider: link a Steam ID from your profile contacts instead.</p>
-        </section>
-
-        <section id="examples">
-            <h2>Examples</h2>
-            <p>Real step-by-step flows. Each example links to the API section that explains the details.</p>
-
-            <h3>1. Sign in with bbaccounts (OAuth login)</h3>
-            <p>Use this when your app needs to identify a user. Needs a project in <a href="#projects">Projects and keys</a>.</p>
-            <ol>
-                <li><strong>Create project credentials.</strong> In Developer → Projects, create a project, add your Redirect URI, and create a credential. Save <code>client_id</code> and <code>client_secret</code>. See <a href="#projects">Projects and keys</a>.</li>
-                <li><strong>Send user to bbaccounts.</strong> Redirect the browser to <a href="#authorize">Authorization request</a>:                    <div class="code-block"><pre><code>GET https://bbaccounts.unaux.com/oauth/authorize?response_type=code
-  &amp;client_id=YOUR_CLIENT_ID
-  &amp;redirect_uri=https://your-app.example/callback
-  &amp;scope=profile%20email
-  &amp;state=RANDOM_STATE
-  &amp;code_challenge=BASE64URL_SHA256_VERIFIER
-  &amp;code_challenge_method=S256</code></pre></div>
-                </li>
-                <li><strong>User approves access.</strong> bbaccounts redirects back to your <code>redirect_uri</code> with <code>?code=...&amp;state=...</code>.</li>
-                <li><strong>Exchange code for tokens on your server.</strong> See <a href="#token">Token exchange</a>:                    <div class="code-block"><pre><code>curl -X POST "https://bbaccounts.unaux.com/oauth/token" \
-  -H "Content-Type: application/x-www-form-urlencoded" \
-  -d "grant_type=authorization_code" \
-  -d "code=CODE_FROM_CALLBACK" \
-  -d "redirect_uri=https://your-app.example/callback" \
-  -d "client_id=YOUR_CLIENT_ID" \
-  -d "client_secret=YOUR_CLIENT_SECRET" \
-  -d "code_verifier=ORIGINAL_VERIFIER"</code></pre></div>
-                </li>
-                <li><strong>Read user profile.</strong> Use the returned <code>access_token</code> with <a href="#userinfo">User info</a>:                    <div class="code-block"><pre><code>curl "https://bbaccounts.unaux.com/oauth/userinfo" \
-  -H "Authorization: Bearer ACCESS_TOKEN"</code></pre></div>
-                </li>
-            </ol>
-
-            <h3>2. Get public profile data (no access token)</h3>
-            <p>Use this when you only need public profile info by username. No OAuth flow needed. See <a href="#profile-api">Profile API</a>.</p>
-            <div class="code-block"><pre><code>curl -i -A "MyApp/1.0" "https://bbaccounts.unaux.com/api/profile?username=timinside"</code></pre></div>
-            <p>Private profiles return only base fields; other fields are <code>none</code>.</p>
-
-            <h3>3. Get my own profile (with access token)</h3>
-            <p>Use this when your app has a user token and needs the token owner's own profile. See <a href="#profile-api">Profile API</a>.</p>
-            <div class="code-block"><pre><code>curl -i -A "MyApp/1.0" "https://bbaccounts.unaux.com/api/profile" \
-  -H "Authorization: Bearer ACCESS_TOKEN"</code></pre></div>
-
-            <h3>4. Issue a badge to a user</h3>
-            <p>Use this when your verified project wants to reward a user. Needs <code>badges</code> scope. See <a href="#badges-api">Badges API</a>.</p>
-            <ol>
-                <li><strong>Create a badge.</strong> On the project settings page, open Badges and create one. Note its numeric <code>ID</code> (shown in the badge list).</li>
-                <li><strong>Issue it by badge ID.</strong>                    <div class="code-block"><pre><code>curl -i -A "MyApp/1.0" -X POST "https://bbaccounts.unaux.com/api/badges/12/issue" \
-  -H "Authorization: Bearer ACCESS_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"username":"timinside"}'</code></pre></div>
-                </li>
-                <li><strong>Check result.</strong> The response includes <code>badge_id</code>, <code>username</code>, and <code>slug</code>. Issuing again is safe.</li>
-            </ol>
-
-            <h3>5. Save user data in a storage cell</h3>
-            <p>Use this when your verified project needs to store small per-user or per-project data (up to 256KB per cell). Needs <code>cells</code> scope. See <a href="#cells-api">Cells API</a>.</p>
-            <ol>
-                <li><strong>Create or update a cell.</strong> Send <code>key</code>, <code>value</code>, and optional <code>username</code> to bind it to a user:                    <div class="code-block"><pre><code>curl -i -A "MyApp/1.0" -X POST "https://bbaccounts.unaux.com/api/cells" \
-  -H "Authorization: Bearer ACCESS_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"key":"save_slot_1","value":"{\"level\":3}","username":"timinside"}'</code></pre></div>
-                </li>
-                <li><strong>Read it later.</strong> List by username/key or fetch by cell ID:                    <div class="code-block"><pre><code>curl -i -A "MyApp/1.0" "https://bbaccounts.unaux.com/api/cells?username=timinside&amp;key=save_slot_1" \
-  -H "Authorization: Bearer ACCESS_TOKEN"</code></pre></div>
-                </li>
-            </ol>
-        </section>
-
-        <section id="still-not-clear">
-            <h2>Still not clear?</h2>
-            <p class="page-sub">Explain it like I am new</p>
-            <div class="card">
-                <div class="card-body prose">
-                    <p><strong>Think of bbaccounts as a &quot;Sign in&quot; button owner.</strong></p>
-                    <ol>
-                        <li>Your app does not store the user password. When someone wants to sign in, your app sends them to bbaccounts.</li>
-                        <li>The user signs in on bbaccounts and clicks Allow. bbaccounts sends the user back to your app with a temporary code.</li>
-                        <li>Your server exchanges that code for an access token. The code is like a one-time ticket; the access token is like a temporary pass.</li>
-                        <li>Your server uses the access token to ask bbaccounts who the user is. Then your app creates its own session/cookie for that user.</li>
-                    </ol>
-                    <p>Important: client_secret is a password for your app server. access_token is a temporary pass for a user. Never mix them up.</p>
-                    <p>If you only need public profile info by username, use GET /api/profile?username=... — it does not need an access token.</p>
-                </div>
-            </div>
-        </section>
-    </div>
-</div>
-</main>
-
-<footer class="site-footer">
-    <p><strong>bbaccounts</strong> — an identity and sign-in service for connected projects.</p>
-    <nav class="site-footer-nav" aria-label="Legal">
-        <a href="../privacy.html">Privacy policy</a>
-        <a href="../terms.html">Terms of service</a>
-    </nav>
-</footer>
-
-<aside class="mobile-gate" data-mobile-gate hidden>
-    <div class="mobile-gate-card">
-        <img class="mobile-gate-icon" src="../assets/img/icon.svg?v=2.0.17" alt="" width="56" height="56">
-        <p class="mono-label">Mobile device</p>
-        <h2>bbaccounts works best on desktop</h2>
-        <p class="mobile-gate-text">You can continue in the browser on mobile, but some pages are easier to use on a larger screen.</p>
-        <div class="mobile-gate-actions">
-            <button class="btn btn-primary btn-block" type="button" data-mobile-gate-continue>Continue anyway</button>
-        </div>
-    </div>
-</aside>
-<script src="../assets/js/app.js?v=2.0.17"></script>
-</body>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>bbaccounts documentation | bbaccounts docs</title>
+    <meta name="description" content="OAuth 2.0 and API reference for bbaccounts">
+    <meta name="generator" content="VitePress v1.6.4">
+    <link rel="preload stylesheet" href="/bbaccounts/docs/assets/style.DWOeSptJ.css" as="style">
+    <link rel="preload stylesheet" href="/bbaccounts/docs/vp-icons.css" as="style">
+    
+    <script type="module" src="/bbaccounts/docs/assets/app.CXiP_evZ.js"></script>
+    <link rel="preload" href="/bbaccounts/docs/assets/inter-roman-latin.Di8DUHzh.woff2" as="font" type="font/woff2" crossorigin="">
+    <link rel="modulepreload" href="/bbaccounts/docs/assets/chunks/theme.C67m1qXf.js">
+    <link rel="modulepreload" href="/bbaccounts/docs/assets/chunks/framework.CEdjKR-H.js">
+    <link rel="modulepreload" href="/bbaccounts/docs/assets/index.md.Bu21A-M1.lean.js">
+    <script id="check-dark-mode">(()=>{const e=localStorage.getItem("vitepress-theme-appearance")||"auto",a=window.matchMedia("(prefers-color-scheme: dark)").matches;(!e||e==="auto"?a:e==="dark")&&document.documentElement.classList.add("dark")})();</script>
+    <script id="check-mac-os">document.documentElement.classList.toggle("mac",/Mac|iPhone|iPod|iPad/i.test(navigator.platform));</script>
+  </head>
+  <body>
+    <div id="app"><div class="Layout" data-v-5d98c3a5><!--[--><!--]--><!--[--><span tabindex="-1" data-v-0b0ada53></span><a href="#VPContent" class="VPSkipLink visually-hidden" data-v-0b0ada53>Skip to content</a><!--]--><!----><header class="VPNav" data-v-5d98c3a5 data-v-ae24b3ad><div class="VPNavBar" data-v-ae24b3ad data-v-6aa21345><div class="wrapper" data-v-6aa21345><div class="container" data-v-6aa21345><div class="title" data-v-6aa21345><div class="VPNavBarTitle has-sidebar" data-v-6aa21345 data-v-1168a8e4><a class="title" href="/bbaccounts/docs/" data-v-1168a8e4><!--[--><!--]--><!----><span data-v-1168a8e4>bbaccounts docs</span><!--[--><!--]--></a></div></div><div class="content" data-v-6aa21345><div class="content-body" data-v-6aa21345><!--[--><!--]--><div class="VPNavBarSearch search" data-v-6aa21345><!--[--><!----><div id="local-search"><button type="button" class="DocSearch DocSearch-Button" aria-label="Search"><span class="DocSearch-Button-Container"><span class="vp-icon DocSearch-Search-Icon"></span><span class="DocSearch-Button-Placeholder">Search</span></span><span class="DocSearch-Button-Keys"><kbd class="DocSearch-Button-Key"></kbd><kbd class="DocSearch-Button-Key">K</kbd></span></button></div><!--]--></div><!----><div class="VPFlyout VPNavBarTranslations translations" data-v-6aa21345 data-v-88af2de4 data-v-cf11d7a2><button type="button" class="button" aria-haspopup="true" aria-expanded="false" aria-label="Change language" data-v-cf11d7a2><span class="text" data-v-cf11d7a2><span class="vpi-languages option-icon" data-v-cf11d7a2></span><!----><span class="vpi-chevron-down text-icon" data-v-cf11d7a2></span></span></button><div class="menu" data-v-cf11d7a2><div class="VPMenu" data-v-cf11d7a2 data-v-b98bc113><!----><!--[--><!--[--><div class="items" data-v-88af2de4><p class="title" data-v-88af2de4>English</p><!--[--><div class="VPMenuLink" data-v-88af2de4 data-v-35975db6><a class="VPLink link" href="/bbaccounts/docs/ru/" data-v-35975db6><!--[--><span data-v-35975db6>Русский</span><!--]--></a></div><!--]--></div><!--]--><!--]--></div></div></div><div class="VPNavBarAppearance appearance" data-v-6aa21345 data-v-6c893767><button class="VPSwitch VPSwitchAppearance" type="button" role="switch" title aria-checked="false" data-v-6c893767 data-v-5337faa4 data-v-1d5665e3><span class="check" data-v-1d5665e3><span class="icon" data-v-1d5665e3><!--[--><span class="vpi-sun sun" data-v-5337faa4></span><span class="vpi-moon moon" data-v-5337faa4></span><!--]--></span></span></button></div><div class="VPSocialLinks VPNavBarSocialLinks social-links" data-v-6aa21345 data-v-0394ad82 data-v-7bc22406><!--[--><a class="VPSocialLink no-icon" href="https://github.com/timinside/bbaccounts" aria-label="github" target="_blank" rel="noopener" data-v-7bc22406 data-v-bd121fe5><span class="vpi-social-github"></span></a><!--]--></div><div class="VPFlyout VPNavBarExtra extra" data-v-6aa21345 data-v-bb2aa2f0 data-v-cf11d7a2><button type="button" class="button" aria-haspopup="true" aria-expanded="false" aria-label="extra navigation" data-v-cf11d7a2><span class="vpi-more-horizontal icon" data-v-cf11d7a2></span></button><div class="menu" data-v-cf11d7a2><div class="VPMenu" data-v-cf11d7a2 data-v-b98bc113><!----><!--[--><!--[--><div class="group translations" data-v-bb2aa2f0><p class="trans-title" data-v-bb2aa2f0>English</p><!--[--><div class="VPMenuLink" data-v-bb2aa2f0 data-v-35975db6><a class="VPLink link" href="/bbaccounts/docs/ru/" data-v-35975db6><!--[--><span data-v-35975db6>Русский</span><!--]--></a></div><!--]--></div><div class="group" data-v-bb2aa2f0><div class="item appearance" data-v-bb2aa2f0><p class="label" data-v-bb2aa2f0>Appearance</p><div class="appearance-action" data-v-bb2aa2f0><button class="VPSwitch VPSwitchAppearance" type="button" role="switch" title aria-checked="false" data-v-bb2aa2f0 data-v-5337faa4 data-v-1d5665e3><span class="check" data-v-1d5665e3><span class="icon" data-v-1d5665e3><!--[--><span class="vpi-sun sun" data-v-5337faa4></span><span class="vpi-moon moon" data-v-5337faa4></span><!--]--></span></span></button></div></div></div><div class="group" data-v-bb2aa2f0><div class="item social-links" data-v-bb2aa2f0><div class="VPSocialLinks social-links-list" data-v-bb2aa2f0 data-v-7bc22406><!--[--><a class="VPSocialLink no-icon" href="https://github.com/timinside/bbaccounts" aria-label="github" target="_blank" rel="noopener" data-v-7bc22406 data-v-bd121fe5><span class="vpi-social-github"></span></a><!--]--></div></div></div><!--]--><!--]--></div></div></div><!--[--><!--]--><button type="button" class="VPNavBarHamburger hamburger" aria-label="mobile navigation" aria-expanded="false" aria-controls="VPNavScreen" data-v-6aa21345 data-v-e5dd9c1c><span class="container" data-v-e5dd9c1c><span class="top" data-v-e5dd9c1c></span><span class="middle" data-v-e5dd9c1c></span><span class="bottom" data-v-e5dd9c1c></span></span></button></div></div></div></div><div class="divider" data-v-6aa21345><div class="divider-line" data-v-6aa21345></div></div></div><!----></header><div class="VPLocalNav has-sidebar empty" data-v-5d98c3a5 data-v-a6f0e41e><div class="container" data-v-a6f0e41e><button class="menu" aria-expanded="false" aria-controls="VPSidebarNav" data-v-a6f0e41e><span class="vpi-align-left menu-icon" data-v-a6f0e41e></span><span class="menu-text" data-v-a6f0e41e>Menu</span></button><div class="VPLocalNavOutlineDropdown" style="--vp-vh:0px;" data-v-a6f0e41e data-v-8a42e2b4><button data-v-8a42e2b4>Return to top</button><!----></div></div></div><aside class="VPSidebar" data-v-5d98c3a5 data-v-319d5ca6><div class="curtain" data-v-319d5ca6></div><nav class="nav" id="VPSidebarNav" aria-labelledby="sidebar-aria-label" tabindex="-1" data-v-319d5ca6><span class="visually-hidden" id="sidebar-aria-label" data-v-319d5ca6> Sidebar Navigation </span><!--[--><!--]--><!--[--><div class="no-transition group" data-v-c40bc020><section class="VPSidebarItem level-0" data-v-c40bc020 data-v-b3fd67f8><!----><div class="items" data-v-b3fd67f8><!--[--><div class="VPSidebarItem level-1 is-link" data-v-b3fd67f8><div class="item" data-v-b3fd67f8><div class="indicator" data-v-b3fd67f8></div><a class="VPLink link link" href="/bbaccounts/docs/#bbaccounts-documentation" data-v-b3fd67f8><!--[--><p class="text" data-v-b3fd67f8>Overview</p><!--]--></a><!----></div><!----></div><div class="VPSidebarItem level-1 is-link" data-v-b3fd67f8><div class="item" data-v-b3fd67f8><div class="indicator" data-v-b3fd67f8></div><a class="VPLink link link" href="/bbaccounts/docs/#endpoints" data-v-b3fd67f8><!--[--><p class="text" data-v-b3fd67f8>Endpoints</p><!--]--></a><!----></div><!----></div><!--]--></div></section></div><div class="no-transition group" data-v-c40bc020><section class="VPSidebarItem level-0 is-link" data-v-c40bc020 data-v-b3fd67f8><div class="item" tabindex="0" data-v-b3fd67f8><div class="indicator" data-v-b3fd67f8></div><a class="VPLink link link" href="/bbaccounts/docs/#api-reference" data-v-b3fd67f8><!--[--><h2 class="text" data-v-b3fd67f8>API reference</h2><!--]--></a><!----></div><div class="items" data-v-b3fd67f8><!--[--><div class="VPSidebarItem level-1 is-link" data-v-b3fd67f8><div class="item" data-v-b3fd67f8><div class="indicator" data-v-b3fd67f8></div><a class="VPLink link link" href="/bbaccounts/docs/#sending-the-token" data-v-b3fd67f8><!--[--><p class="text" data-v-b3fd67f8>Sending the token</p><!--]--></a><!----></div><!----></div><section class="VPSidebarItem level-1 is-link" data-v-b3fd67f8><div class="item" tabindex="0" data-v-b3fd67f8><div class="indicator" data-v-b3fd67f8></div><a class="VPLink link link" href="/bbaccounts/docs/#oauth-2-0-flow" data-v-b3fd67f8><!--[--><h3 class="text" data-v-b3fd67f8>OAuth 2.0 flow</h3><!--]--></a><!----></div><div class="items" data-v-b3fd67f8><!--[--><div class="VPSidebarItem level-2 is-link" data-v-b3fd67f8><div class="item" data-v-b3fd67f8><div class="indicator" data-v-b3fd67f8></div><a class="VPLink link link" href="/bbaccounts/docs/#authorization-request" data-v-b3fd67f8><!--[--><p class="text" data-v-b3fd67f8>Authorization request</p><!--]--></a><!----></div><!----></div><div class="VPSidebarItem level-2 is-link" data-v-b3fd67f8><div class="item" data-v-b3fd67f8><div class="indicator" data-v-b3fd67f8></div><a class="VPLink link link" href="/bbaccounts/docs/#token-exchange" data-v-b3fd67f8><!--[--><p class="text" data-v-b3fd67f8>Token exchange</p><!--]--></a><!----></div><!----></div><div class="VPSidebarItem level-2 is-link" data-v-b3fd67f8><div class="item" data-v-b3fd67f8><div class="indicator" data-v-b3fd67f8></div><a class="VPLink link link" href="/bbaccounts/docs/#refresh" data-v-b3fd67f8><!--[--><p class="text" data-v-b3fd67f8>Refresh</p><!--]--></a><!----></div><!----></div><div class="VPSidebarItem level-2 is-link" data-v-b3fd67f8><div class="item" data-v-b3fd67f8><div class="indicator" data-v-b3fd67f8></div><a class="VPLink link link" href="/bbaccounts/docs/#revoke" data-v-b3fd67f8><!--[--><p class="text" data-v-b3fd67f8>Revoke</p><!--]--></a><!----></div><!----></div><div class="VPSidebarItem level-2 is-link" data-v-b3fd67f8><div class="item" data-v-b3fd67f8><div class="indicator" data-v-b3fd67f8></div><a class="VPLink link link" href="/bbaccounts/docs/#desktop-and-public-clients" data-v-b3fd67f8><!--[--><p class="text" data-v-b3fd67f8>Desktop and public clients</p><!--]--></a><!----></div><!----></div><!--]--></div></section><div class="VPSidebarItem level-1 is-link" data-v-b3fd67f8><div class="item" data-v-b3fd67f8><div class="indicator" data-v-b3fd67f8></div><a class="VPLink link link" href="/bbaccounts/docs/#user-info" data-v-b3fd67f8><!--[--><p class="text" data-v-b3fd67f8>User info</p><!--]--></a><!----></div><!----></div><div class="VPSidebarItem level-1 is-link" data-v-b3fd67f8><div class="item" data-v-b3fd67f8><div class="indicator" data-v-b3fd67f8></div><a class="VPLink link link" href="/bbaccounts/docs/#scopes" data-v-b3fd67f8><!--[--><p class="text" data-v-b3fd67f8>Scopes</p><!--]--></a><!----></div><!----></div><section class="VPSidebarItem level-1 is-link" data-v-b3fd67f8><div class="item" tabindex="0" data-v-b3fd67f8><div class="indicator" data-v-b3fd67f8></div><a class="VPLink link link" href="/bbaccounts/docs/#project-endpoints" data-v-b3fd67f8><!--[--><h3 class="text" data-v-b3fd67f8>Project endpoints</h3><!--]--></a><!----></div><div class="items" data-v-b3fd67f8><!--[--><div class="VPSidebarItem level-2 is-link" data-v-b3fd67f8><div class="item" data-v-b3fd67f8><div class="indicator" data-v-b3fd67f8></div><a class="VPLink link link" href="/bbaccounts/docs/#guard-api" data-v-b3fd67f8><!--[--><p class="text" data-v-b3fd67f8>Guard API</p><!--]--></a><!----></div><!----></div><div class="VPSidebarItem level-2 is-link" data-v-b3fd67f8><div class="item" data-v-b3fd67f8><div class="indicator" data-v-b3fd67f8></div><a class="VPLink link link" href="/bbaccounts/docs/#points-api" data-v-b3fd67f8><!--[--><p class="text" data-v-b3fd67f8>Points API</p><!--]--></a><!----></div><!----></div><div class="VPSidebarItem level-2 is-link" data-v-b3fd67f8><div class="item" data-v-b3fd67f8><div class="indicator" data-v-b3fd67f8></div><a class="VPLink link link" href="/bbaccounts/docs/#friends-api" data-v-b3fd67f8><!--[--><p class="text" data-v-b3fd67f8>Friends API</p><!--]--></a><!----></div><!----></div><div class="VPSidebarItem level-2 is-link" data-v-b3fd67f8><div class="item" data-v-b3fd67f8><div class="indicator" data-v-b3fd67f8></div><a class="VPLink link link" href="/bbaccounts/docs/#profile-api" data-v-b3fd67f8><!--[--><p class="text" data-v-b3fd67f8>Profile API</p><!--]--></a><!----></div><!----></div><div class="VPSidebarItem level-2 is-link" data-v-b3fd67f8><div class="item" data-v-b3fd67f8><div class="indicator" data-v-b3fd67f8></div><a class="VPLink link link" href="/bbaccounts/docs/#badges-api" data-v-b3fd67f8><!--[--><p class="text" data-v-b3fd67f8>Badges API</p><!--]--></a><!----></div><!----></div><div class="VPSidebarItem level-2 is-link" data-v-b3fd67f8><div class="item" data-v-b3fd67f8><div class="indicator" data-v-b3fd67f8></div><a class="VPLink link link" href="/bbaccounts/docs/#cells-api" data-v-b3fd67f8><!--[--><p class="text" data-v-b3fd67f8>Cells API</p><!--]--></a><!----></div><!----></div><div class="VPSidebarItem level-2 is-link" data-v-b3fd67f8><div class="item" data-v-b3fd67f8><div class="indicator" data-v-b3fd67f8></div><a class="VPLink link link" href="/bbaccounts/docs/#teams-api" data-v-b3fd67f8><!--[--><p class="text" data-v-b3fd67f8>Teams API</p><!--]--></a><!----></div><!----></div><!--]--></div></section><div class="VPSidebarItem level-1 is-link" data-v-b3fd67f8><div class="item" data-v-b3fd67f8><div class="indicator" data-v-b3fd67f8></div><a class="VPLink link link" href="/bbaccounts/docs/#errors" data-v-b3fd67f8><!--[--><p class="text" data-v-b3fd67f8>Errors</p><!--]--></a><!----></div><!----></div><!--]--></div></section></div><div class="no-transition group" data-v-c40bc020><section class="VPSidebarItem level-0" data-v-c40bc020 data-v-b3fd67f8><!----><div class="items" data-v-b3fd67f8><!--[--><div class="VPSidebarItem level-1 is-link" data-v-b3fd67f8><div class="item" data-v-b3fd67f8><div class="indicator" data-v-b3fd67f8></div><a class="VPLink link link" href="/bbaccounts/docs/#hosting-anti-bot-workarounds" data-v-b3fd67f8><!--[--><p class="text" data-v-b3fd67f8>Hosting anti-bot workarounds</p><!--]--></a><!----></div><!----></div><div class="VPSidebarItem level-1 is-link" data-v-b3fd67f8><div class="item" data-v-b3fd67f8><div class="indicator" data-v-b3fd67f8></div><a class="VPLink link link" href="/bbaccounts/docs/#profile-icons" data-v-b3fd67f8><!--[--><p class="text" data-v-b3fd67f8>Profile icons</p><!--]--></a><!----></div><!----></div><div class="VPSidebarItem level-1 is-link" data-v-b3fd67f8><div class="item" data-v-b3fd67f8><div class="indicator" data-v-b3fd67f8></div><a class="VPLink link link" href="/bbaccounts/docs/#projects-and-keys" data-v-b3fd67f8><!--[--><p class="text" data-v-b3fd67f8>Projects and keys</p><!--]--></a><!----></div><!----></div><div class="VPSidebarItem level-1 is-link" data-v-b3fd67f8><div class="item" data-v-b3fd67f8><div class="indicator" data-v-b3fd67f8></div><a class="VPLink link link" href="/bbaccounts/docs/#accounts-and-recovery" data-v-b3fd67f8><!--[--><p class="text" data-v-b3fd67f8>Accounts and recovery</p><!--]--></a><!----></div><!----></div><div class="VPSidebarItem level-1 is-link" data-v-b3fd67f8><div class="item" data-v-b3fd67f8><div class="indicator" data-v-b3fd67f8></div><a class="VPLink link link" href="/bbaccounts/docs/#social-sign-in" data-v-b3fd67f8><!--[--><p class="text" data-v-b3fd67f8>Social sign-in</p><!--]--></a><!----></div><!----></div><div class="VPSidebarItem level-1 collapsible collapsed is-link" data-v-b3fd67f8><div class="item" data-v-b3fd67f8><div class="indicator" data-v-b3fd67f8></div><a class="VPLink link link" href="/bbaccounts/docs/#examples" data-v-b3fd67f8><!--[--><p class="text" data-v-b3fd67f8>Examples</p><!--]--></a><!----></div><!----></div><div class="VPSidebarItem level-1 is-link" data-v-b3fd67f8><div class="item" data-v-b3fd67f8><div class="indicator" data-v-b3fd67f8></div><a class="VPLink link link" href="/bbaccounts/docs/#install-on-your-server" data-v-b3fd67f8><!--[--><p class="text" data-v-b3fd67f8>Install on your server</p><!--]--></a><!----></div><!----></div><div class="VPSidebarItem level-1 is-link" data-v-b3fd67f8><div class="item" data-v-b3fd67f8><div class="indicator" data-v-b3fd67f8></div><a class="VPLink link link" href="/bbaccounts/docs/#customize-bbaccounts" data-v-b3fd67f8><!--[--><p class="text" data-v-b3fd67f8>Customize bbaccounts</p><!--]--></a><!----></div><!----></div><div class="VPSidebarItem level-1 is-link" data-v-b3fd67f8><div class="item" data-v-b3fd67f8><div class="indicator" data-v-b3fd67f8></div><a class="VPLink link link" href="/bbaccounts/docs/#still-not-clear" data-v-b3fd67f8><!--[--><p class="text" data-v-b3fd67f8>Still not clear?</p><!--]--></a><!----></div><!----></div><!--]--></div></section></div><!--]--><!--[--><!--]--></nav></aside><div class="VPContent has-sidebar" id="VPContent" data-v-5d98c3a5 data-v-1428d186><div class="VPDoc has-sidebar has-aside" data-v-1428d186 data-v-39a288b8><!--[--><!--]--><div class="container" data-v-39a288b8><div class="aside" data-v-39a288b8><div class="aside-curtain" data-v-39a288b8></div><div class="aside-container" data-v-39a288b8><div class="aside-content" data-v-39a288b8><div class="VPDocAside" data-v-39a288b8 data-v-3f215769><!--[--><!--]--><!--[--><!--]--><nav aria-labelledby="doc-outline-aria-label" class="VPDocAsideOutline" data-v-3f215769 data-v-a5bbad30><div class="content" data-v-a5bbad30><div class="outline-marker" data-v-a5bbad30></div><div aria-level="2" class="outline-title" id="doc-outline-aria-label" role="heading" data-v-a5bbad30>On this page</div><ul class="VPDocOutlineItem root" data-v-a5bbad30 data-v-b933a997><!--[--><!--]--></ul></div></nav><!--[--><!--]--><div class="spacer" data-v-3f215769></div><!--[--><!--]--><!----><!--[--><!--]--><!--[--><!--]--></div></div></div></div><div class="content" data-v-39a288b8><div class="content-container" data-v-39a288b8><!--[--><!--]--><main class="main" data-v-39a288b8><div style="position:relative;" class="vp-doc _bbaccounts_docs_" data-v-39a288b8><div><h1 id="bbaccounts-documentation" tabindex="-1">bbaccounts documentation <a class="header-anchor" href="#bbaccounts-documentation" aria-label="Permalink to &quot;bbaccounts documentation&quot;">​</a></h1><p>bbaccounts is an OAuth 2.0 authorization server for your apps. It uses the authorization code grant with PKCE and issues opaque Bearer tokens — validate them by calling <code>/oauth/userinfo</code>. Every credential belongs to one project.</p><p>The instance is hosted at <code>https://bbaccounts.unaux.com</code>. All production URLs use HTTPS.</p><div class="tip custom-block"><p class="custom-block-title">Do I need my own authorization server?</p><p>No. Redirect users to bbaccounts, receive an authorization code, and exchange it for tokens on your backend.</p></div><h2 id="endpoints" tabindex="-1">Endpoints <a class="header-anchor" href="#endpoints" aria-label="Permalink to &quot;Endpoints&quot;">​</a></h2><table tabindex="0"><thead><tr><th>Endpoint</th><th>Method</th><th>Purpose</th></tr></thead><tbody><tr><td><code>/oauth/authorize</code></td><td>GET</td><td>Start authorization, render sign-in or consent</td></tr><tr><td><code>/oauth/authorize</code></td><td>POST</td><td>Submit the consent decision</td></tr><tr><td><code>/oauth/token</code></td><td>POST</td><td>Exchange a code or refresh token</td></tr><tr><td><code>/oauth/userinfo</code></td><td>GET, POST</td><td>Read the authorized profile</td></tr><tr><td><code>/oauth/revoke</code></td><td>POST</td><td>Revoke an access or refresh token</td></tr><tr><td><code>/api/guard</code></td><td>GET</td><td>Read the Guard secret and current code</td></tr><tr><td><code>/api/points</code></td><td>GET, POST</td><td>Read or change the point balance</td></tr><tr><td><code>/api/friends</code></td><td>GET, POST</td><td>List friends or send a request</td></tr><tr><td><code>/api/profile</code></td><td>GET</td><td>Read a public profile</td></tr><tr><td><code>/api/badges</code></td><td>GET, POST</td><td>List, create and issue badges</td></tr><tr><td><code>/api/cells</code></td><td>GET, POST, PUT, DELETE</td><td>Project storage cells</td></tr><tr><td><code>/api/teams</code></td><td>GET</td><td>Team memberships</td></tr></tbody></table><p>The <code>/api/*</code> endpoints need a verified project and the matching scope. A missing scope returns <code>insufficient_scope</code>.</p><h2 id="api-reference" tabindex="-1">API reference <a class="header-anchor" href="#api-reference" aria-label="Permalink to &quot;API reference&quot;">​</a></h2><p>Base URL: <code>https://bbaccounts.unaux.com</code></p><h3 id="sending-the-token" tabindex="-1">Sending the token <a class="header-anchor" href="#sending-the-token" aria-label="Permalink to &quot;Sending the token&quot;">​</a></h3><p>The client secret is <strong>not</strong> an access token. It is only used when exchanging a code or refreshing tokens. Once you have an access token, pass it in one of three ways:</p><div class="language-bash vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">bash</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;"># 1) Authorization header (recommended)</span></span>
+<span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">curl</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -i</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -A</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;MyApp/1.0&quot;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;https://bbaccounts.unaux.com/oauth/userinfo&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -H</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Authorization: Bearer ACCESS_TOKEN&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;"># 2) Query parameter</span></span>
+<span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">curl</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -i</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -A</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;MyApp/1.0&quot;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;https://bbaccounts.unaux.com/oauth/userinfo?access_token=ACCESS_TOKEN&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;"># 3) token= alias</span></span>
+<span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">curl</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -i</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -A</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;MyApp/1.0&quot;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;https://bbaccounts.unaux.com/oauth/userinfo?token=ACCESS_TOKEN&quot;</span></span></code></pre></div><p>Some shared-hosting proxies strip the <code>Authorization</code> header. If a valid token returns <code>invalid_token</code>, retry with <code>?access_token=...</code> or <code>?token=...</code>. Always send a User-Agent — some hosts answer requests without one with an anti-bot page.</p><div class="warning custom-block"><p class="custom-block-title">unaux.com / ProFreeHost</p><p>A JavaScript challenge (<code>aes.js</code>, <code>__test</code> cookie) may run before PHP sees the request. Plain <code>curl</code> cannot execute it. Use <a href="https://timinside.github.io/bbaccounts/downloads/bb-unaux.py" target="_blank" rel="noreferrer">bb-unaux.py</a> (Python stdlib only) or reuse the <code>__test</code> cookie from a browser. This is a hosting limitation, not a token problem.</p></div><h3 id="oauth-2-0-flow" tabindex="-1">OAuth 2.0 flow <a class="header-anchor" href="#oauth-2-0-flow" aria-label="Permalink to &quot;OAuth 2.0 flow&quot;">​</a></h3><ol><li>Create a project in <strong>Developer</strong>, set redirect URIs and scopes, create a credential.</li><li>Send the browser to <code>GET /oauth/authorize</code> with a PKCE challenge and a <code>state</code> value.</li><li>bbaccounts signs the user in if needed and shows consent unless a matching grant exists.</li><li>The browser returns to your redirect URI with a one-time <code>code</code> and your unchanged <code>state</code>.</li><li>Exchange the code on your server at <code>POST /oauth/token</code>.</li><li>Call <code>/oauth/userinfo</code> with the access token; refresh before the hour is up.</li></ol><p>Codes live 10 minutes and are single-use. Access tokens live 1 hour. Refresh tokens live 30 days and rotate on every use.</p><h4 id="authorization-request" tabindex="-1">Authorization request <a class="header-anchor" href="#authorization-request" aria-label="Permalink to &quot;Authorization request&quot;">​</a></h4><div class="language-text vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">text</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span>GET https://bbaccounts.unaux.com/oauth/authorize</span></span>
+<span class="line"><span>  ?client_id=YOUR_CLIENT_ID</span></span>
+<span class="line"><span>  &amp;redirect_uri=https%3A%2F%2Fapp.example.com%2Fcallback</span></span>
+<span class="line"><span>  &amp;response_type=code</span></span>
+<span class="line"><span>  &amp;scope=profile%20email</span></span>
+<span class="line"><span>  &amp;state=RANDOM_NONCE</span></span>
+<span class="line"><span>  &amp;code_challenge=BASE64URL_SHA256_OF_VERIFIER</span></span>
+<span class="line"><span>  &amp;code_challenge_method=S256</span></span></code></pre></div><table tabindex="0"><thead><tr><th>Parameter</th><th>Required</th><th>Notes</th></tr></thead><tbody><tr><td><code>client_id</code></td><td>yes</td><td>Credential client ID from the project page</td></tr><tr><td><code>redirect_uri</code></td><td>yes</td><td>Must exactly match a registered URI</td></tr><tr><td><code>response_type</code></td><td>yes</td><td>Only <code>code</code> is supported</td></tr><tr><td><code>scope</code></td><td>no</td><td><code>profile email</code> by default</td></tr><tr><td><code>state</code></td><td>recommended</td><td>Returned unchanged; compare with your stored value</td></tr><tr><td><code>code_challenge</code></td><td>recommended</td><td>43–128 chars after base64url encoding; required for public clients</td></tr><tr><td><code>code_challenge_method</code></td><td>no</td><td><code>S256</code> by default; <code>plain</code> accepted with a 43+ char challenge</td></tr><tr><td><code>prompt</code></td><td>no</td><td><code>consent</code> forces the consent screen again</td></tr></tbody></table><p>Denial returns <code>error</code> and <code>error_description</code> to the redirect URI. A bad client ID or redirect URI shows an error page instead — the destination cannot be trusted.</p><h4 id="token-exchange" tabindex="-1">Token exchange <a class="header-anchor" href="#token-exchange" aria-label="Permalink to &quot;Token exchange&quot;">​</a></h4><div class="language-bash vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">bash</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">curl</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -i</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -X</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> POST</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;https://bbaccounts.unaux.com/oauth/token&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -H</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Content-Type: application/x-www-form-urlencoded&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -d</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;grant_type=authorization_code&amp;code=RETURNED_CODE&amp;redirect_uri=https%3A%2F%2Fapp.example.com%2Fcallback&amp;client_id=YOUR_CLIENT_ID&amp;client_secret=YOUR_CLIENT_SECRET&amp;code_verifier=YOUR_PKCE_VERIFIER&quot;</span></span></code></pre></div><div class="language-json vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">json</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">{</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  &quot;access_token&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">: </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;…&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">,</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  &quot;token_type&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">: </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;Bearer&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">,</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  &quot;expires_in&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">: </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">3600</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">,</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  &quot;refresh_token&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">: </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;…&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">,</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  &quot;scope&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">: </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;profile email&quot;</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span></code></pre></div><p>Repeat the same <code>redirect_uri</code> used during authorization. If the code was issued with a challenge, the verifier is mandatory.</p><h4 id="refresh" tabindex="-1">Refresh <a class="header-anchor" href="#refresh" aria-label="Permalink to &quot;Refresh&quot;">​</a></h4><div class="language-bash vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">bash</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">curl</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -i</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -X</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> POST</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;https://bbaccounts.unaux.com/oauth/token&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -H</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Content-Type: application/x-www-form-urlencoded&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -d</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;grant_type=refresh_token&amp;refresh_token=CURRENT_REFRESH_TOKEN&amp;client_id=YOUR_CLIENT_ID&amp;client_secret=YOUR_CLIENT_SECRET&quot;</span></span></code></pre></div><p>Both tokens are replaced — save the new refresh token. A failed refresh means the user must authorize again.</p><h4 id="revoke" tabindex="-1">Revoke <a class="header-anchor" href="#revoke" aria-label="Permalink to &quot;Revoke&quot;">​</a></h4><div class="language-bash vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">bash</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">curl</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -i</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -X</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> POST</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;https://bbaccounts.unaux.com/oauth/revoke&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -H</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Content-Type: application/x-www-form-urlencoded&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -d</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;token=ACCESS_OR_REFRESH_TOKEN&amp;client_id=YOUR_CLIENT_ID&amp;client_secret=YOUR_CLIENT_SECRET&quot;</span></span></code></pre></div><p>Revoking either token invalidates the pair. Users can also revoke a whole project from their authorized apps page.</p><h4 id="desktop-and-public-clients" tabindex="-1">Desktop and public clients <a class="header-anchor" href="#desktop-and-public-clients" aria-label="Permalink to &quot;Desktop and public clients&quot;">​</a></h4><p>Desktop, CLI and single-page apps cannot keep a secret. Create a <strong>Public client</strong> credential, use PKCE with <code>S256</code> and omit <code>client_secret</code> when exchanging and refreshing. Open the system browser, listen on a loopback address, and register that exact URI (for example <code>http://localhost:53682/callback</code>). Store tokens in the OS credential store.</p><h3 id="user-info" tabindex="-1">User info <a class="header-anchor" href="#user-info" aria-label="Permalink to &quot;User info&quot;">​</a></h3><div class="language-bash vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">bash</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">curl</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -i</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -A</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;MyApp/1.0&quot;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;https://bbaccounts.unaux.com/oauth/userinfo&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -H</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Authorization: Bearer ACCESS_TOKEN&quot;</span></span></code></pre></div><div class="language-json vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">json</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">{</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  &quot;sub&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">: </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;42&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">,</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  &quot;display_name&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">: </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;Example User&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">,</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  &quot;username&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">: </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;example_user&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">,</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  &quot;verified&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">: </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">true</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">,</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  &quot;verification_kind&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">: </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;blue&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">,</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  &quot;description&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">: </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;Builds small tools.&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">,</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  &quot;status_text&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">: </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;Building something cool.&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">,</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  &quot;avatar_url&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">: </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;https://bbaccounts.unaux.com/avatar/42.svg&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">,</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  &quot;email&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">: </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;user@example.com&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">,</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  &quot;email_verified&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">: </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">false</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">,</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  &quot;social&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">: { </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">&quot;github&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">: </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;octocat&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> },</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  &quot;project_access&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">: {</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">    &quot;project_id&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">: </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">1</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">,</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">    &quot;is_owner&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">: </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">true</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">,</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">    &quot;project_verified&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">: </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">true</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">,</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">    &quot;project_verification_kind&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">: </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;blue&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">,</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">    &quot;roles&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">: []</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">  },</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  &quot;updated_at&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">: </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;2026-11-09T12:00:00+00:00&quot;</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span></code></pre></div><p><code>sub</code> is the stable account ID — store it as the external identifier; email can change. <code>verified</code> and <code>verification_kind</code> report the admin check on the profile: <code>blue</code>, <code>gold</code> or <code>null</code>. <code>project_access.project_verified</code> and <code>project_verification_kind</code> report the same check for the client project. <code>email_verified</code> is always false here because there is no email delivery. <code>social</code> maps linked providers to usernames; the master switch is <strong>Profile → Privacy</strong> and each provider is opted in under <strong>Account → Connections</strong>.</p><h3 id="scopes" tabindex="-1">Scopes <a class="header-anchor" href="#scopes" aria-label="Permalink to &quot;Scopes&quot;">​</a></h3><table tabindex="0"><thead><tr><th>Scope</th><th>Grants</th></tr></thead><tbody><tr><td><code>profile</code></td><td><code>display_name</code>, <code>username</code>, <code>description</code>, <code>status_text</code>, <code>avatar_url</code>, <code>social</code> (only providers the account chose to share)</td></tr><tr><td><code>email</code></td><td><code>email</code>, <code>email_verified</code></td></tr><tr><td><code>guard</code></td><td>Guard secret and current code (verified projects only)</td></tr><tr><td><code>points</code></td><td>Read and change the point balance (verified projects only)</td></tr><tr><td><code>friends</code></td><td>Read and manage friends (verified projects only)</td></tr><tr><td><code>badges</code></td><td>Create and issue badges (verified projects only)</td></tr><tr><td><code>teams</code></td><td>Team memberships and subscriptions (verified projects only)</td></tr><tr><td><code>cells</code></td><td>Project storage cells (verified projects only)</td></tr></tbody></table><p>Any other scope returns <code>invalid_scope</code>. Omitting <code>scope</code> uses the standard set; <code>guard</code> must be requested explicitly.</p><h3 id="project-endpoints" tabindex="-1">Project endpoints <a class="header-anchor" href="#project-endpoints" aria-label="Permalink to &quot;Project endpoints&quot;">​</a></h3><h4 id="guard-api" tabindex="-1">Guard API <a class="header-anchor" href="#guard-api" aria-label="Permalink to &quot;Guard API&quot;">​</a></h4><p>Requires <code>guard</code> and a verified project. Enable Guard under <strong>Account → Security</strong> first.</p><div class="language-bash vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">bash</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">curl</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -i</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -A</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;MyApp/1.0&quot;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;https://bbaccounts.unaux.com/api/guard&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -H</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Authorization: Bearer ACCESS_TOKEN&quot;</span></span></code></pre></div><p>Response: <code>enabled</code>, <code>secret</code>, <code>code</code>, <code>digits</code>, <code>period</code>, <code>expires_in</code>. Each code is accepted once.</p><h4 id="points-api" tabindex="-1">Points API <a class="header-anchor" href="#points-api" aria-label="Permalink to &quot;Points API&quot;">​</a></h4><p>Requires <code>points</code> and a verified project.</p><div class="language-bash vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">bash</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">curl</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -i</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -A</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;MyApp/1.0&quot;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;https://bbaccounts.unaux.com/api/points&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -H</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Authorization: Bearer ACCESS_TOKEN&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">curl</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -i</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -A</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;MyApp/1.0&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -X</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> POST</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;https://bbaccounts.unaux.com/api/points&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -H</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Authorization: Bearer ACCESS_TOKEN&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -H</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Content-Type: application/json&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -d</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &#39;{&quot;amount&quot;:10}&#39;</span></span></code></pre></div><p>Response: <code>{&quot;points&quot;: 42}</code>. Amount must be a non-zero whole number from −10,000 to 10,000. The balance never goes below zero.</p><h4 id="friends-api" tabindex="-1">Friends API <a class="header-anchor" href="#friends-api" aria-label="Permalink to &quot;Friends API&quot;">​</a></h4><p>Requires <code>friends</code> and a verified project.</p><div class="language-bash vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">bash</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">curl</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -i</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -A</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;MyApp/1.0&quot;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;https://bbaccounts.unaux.com/api/friends&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -H</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Authorization: Bearer ACCESS_TOKEN&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">curl</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -i</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -A</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;MyApp/1.0&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -X</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> POST</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;https://bbaccounts.unaux.com/api/friends&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -H</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Authorization: Bearer ACCESS_TOKEN&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -H</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Content-Type: application/json&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -d</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &#39;{&quot;username&quot;:&quot;timinside&quot;}&#39;</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">curl</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -i</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -A</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;MyApp/1.0&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -X</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> POST</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;https://bbaccounts.unaux.com/api/friends/42/remove&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -H</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Authorization: Bearer ACCESS_TOKEN&quot;</span></span></code></pre></div><p><code>GET</code> returns <code>count</code>, <code>limit</code>, <code>friends</code>, <code>incoming</code>, <code>outgoing</code>. <code>POST</code> returns <code>state</code>: <code>sent</code>, <code>pending</code>, <code>accepted</code> or <code>friends</code>.</p><h4 id="profile-api" tabindex="-1">Profile API <a class="header-anchor" href="#profile-api" aria-label="Permalink to &quot;Profile API&quot;">​</a></h4><p>Works without a token when <code>username</code> is given. A verified-project token with <code>profile</code> scope identifies the caller; omit <code>username</code> to read your own profile.</p><div class="language-bash vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">bash</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">curl</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -i</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -A</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;MyApp/1.0&quot;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;https://bbaccounts.unaux.com/api/profile?username=timinside&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">curl</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -i</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -A</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;MyApp/1.0&quot;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;https://bbaccounts.unaux.com/api/profile&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -H</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Authorization: Bearer ACCESS_TOKEN&quot;</span></span></code></pre></div><p>Private profiles return only avatar, banner, background, display name, username, <code>verified</code> and <code>verification_kind</code>; other fields are <code>none</code> unless the viewer is the owner or an accepted friend. Unknown accounts return <code>404</code>.</p><h4 id="badges-api" tabindex="-1">Badges API <a class="header-anchor" href="#badges-api" aria-label="Permalink to &quot;Badges API&quot;">​</a></h4><p>Requires <code>badges</code> and a verified project. Use the numeric badge ID to issue it.</p><div class="language-bash vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">bash</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">curl</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -i</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -A</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;MyApp/1.0&quot;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;https://bbaccounts.unaux.com/api/badges&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -H</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Authorization: Bearer ACCESS_TOKEN&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">curl</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -i</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -A</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;MyApp/1.0&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -X</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> POST</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;https://bbaccounts.unaux.com/api/badges&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -H</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Authorization: Bearer ACCESS_TOKEN&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -H</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Content-Type: application/json&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -d</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &#39;{&quot;name&quot;:&quot;Beta Tester&quot;,&quot;description&quot;:&quot;Tested the beta&quot;}&#39;</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">curl</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -i</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -A</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;MyApp/1.0&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -X</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> POST</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;https://bbaccounts.unaux.com/api/badges/12/issue&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -H</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Authorization: Bearer ACCESS_TOKEN&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -H</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Content-Type: application/json&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -d</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &#39;{&quot;username&quot;:&quot;timinside&quot;}&#39;</span></span></code></pre></div><p>Reissuing is safe. A project can only issue its own badges.</p><h4 id="cells-api" tabindex="-1">Cells API <a class="header-anchor" href="#cells-api" aria-label="Permalink to &quot;Cells API&quot;">​</a></h4><p>Requires <code>cells</code> and a verified project. A cell has an <code>id</code>, a <code>key</code> and a <code>value</code> up to 256 KB, scoped to the project or bound to a user.</p><table tabindex="0"><thead><tr><th>Endpoint</th><th>Method</th><th>Purpose</th></tr></thead><tbody><tr><td><code>/api/cells</code></td><td>GET</td><td>List cells (<code>username</code>, <code>key</code>, <code>scope=project</code> filters)</td></tr><tr><td><code>/api/cells</code></td><td>POST</td><td>Create or update by key (upsert)</td></tr><tr><td><code>/api/cells/{id}</code></td><td>GET</td><td>Read a cell with its value</td></tr><tr><td><code>/api/cells/{id}</code></td><td>PUT/POST</td><td>Update the value</td></tr><tr><td><code>/api/cells/{id}</code></td><td>DELETE</td><td>Delete the cell</td></tr></tbody></table><div class="language-bash vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">bash</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">curl</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -i</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -A</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;MyApp/1.0&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -X</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> POST</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;https://bbaccounts.unaux.com/api/cells&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -H</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Authorization: Bearer ACCESS_TOKEN&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -H</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Content-Type: application/json&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -d</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &#39;{&quot;key&quot;:&quot;welcome_message&quot;,&quot;value&quot;:&quot;Hello!&quot;}&#39;</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">curl</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -i</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -A</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;MyApp/1.0&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -X</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> POST</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;https://bbaccounts.unaux.com/api/cells&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -H</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Authorization: Bearer ACCESS_TOKEN&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -H</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Content-Type: application/json&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -d</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &#39;{&quot;key&quot;:&quot;save_slot_1&quot;,&quot;value&quot;:&quot;{\&quot;level\&quot;:3}&quot;,&quot;username&quot;:&quot;timinside&quot;}&#39;</span></span></code></pre></div><p>Lists omit <code>value</code>; fetch a cell by ID to read it. Project-bound and user-bound cells with the same key are different cells.</p><h4 id="teams-api" tabindex="-1">Teams API <a class="header-anchor" href="#teams-api" aria-label="Permalink to &quot;Teams API&quot;">​</a></h4><p>Requires <code>teams</code> and a verified project.</p><div class="language-bash vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">bash</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">curl</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -i</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -A</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;MyApp/1.0&quot;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;https://bbaccounts.unaux.com/api/teams&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -H</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Authorization: Bearer ACCESS_TOKEN&quot;</span></span></code></pre></div><p>Returns <code>count</code> and <code>teams</code>; each team has <code>id</code>, <code>name</code>, <code>slug</code>, your <code>role</code>, <code>subscribed</code> and <code>members</code>.</p><h3 id="errors" tabindex="-1">Errors <a class="header-anchor" href="#errors" aria-label="Permalink to &quot;Errors&quot;">​</a></h3><p>Token endpoint failures return JSON with an HTTP status:</p><div class="language-json vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">json</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">{ </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">&quot;error&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">: </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;invalid_grant&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">&quot;error_description&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">: </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;The authorization code is invalid or expired.&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> }</span></span></code></pre></div><table tabindex="0"><thead><tr><th>Error</th><th>Meaning</th></tr></thead><tbody><tr><td><code>invalid_request</code></td><td>Required parameter missing or malformed</td></tr><tr><td><code>invalid_client</code></td><td>Unknown client, wrong secret, or missing client authentication</td></tr><tr><td><code>invalid_grant</code></td><td>Code or refresh token invalid, expired or already used</td></tr><tr><td><code>invalid_scope</code></td><td>Requested scope is not supported</td></tr><tr><td><code>unsupported_grant_type</code></td><td>Not <code>authorization_code</code> or <code>refresh_token</code></td></tr><tr><td><code>invalid_token</code></td><td>Bearer token rejected</td></tr><tr><td><code>slow_down</code></td><td>Too many token requests from one IP</td></tr><tr><td><code>access_denied</code></td><td>The user pressed Deny</td></tr></tbody></table><h3 id="hosting-anti-bot-workarounds" tabindex="-1">Hosting anti-bot workarounds <a class="header-anchor" href="#hosting-anti-bot-workarounds" aria-label="Permalink to &quot;Hosting anti-bot workarounds&quot;">​</a></h3><p>On unaux.com / ProFreeHost a JavaScript challenge (<code>aes.js</code>, <code>__test</code> cookie) can run before PHP sees the request. Plain <code>curl</code> cannot execute it. Reuse the cookie from a browser or use the Python helper:</p><div class="language-bash vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">bash</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;"># Copy __test from DevTools → Application → Storage → Cookies</span></span>
+<span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">curl</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -i</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -A</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Mozilla/5.0&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -H</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Cookie: __test=PASTE_COOKIE_VALUE_HERE&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">  &quot;https://bbaccounts.unaux.com/oauth/userinfo?access_token=ACCESS_TOKEN&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;"># Cookie jar for later calls</span></span>
+<span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">curl</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -i</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -A</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Mozilla/5.0&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -c</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> bb-cookies.txt</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -b</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> bb-cookies.txt</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -H</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Cookie: __test=PASTE_COOKIE_VALUE_HERE&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">  &quot;https://bbaccounts.unaux.com/api/profile?username=timinside&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;"># POST with browser-like headers</span></span>
+<span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">curl</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -i</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -A</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Mozilla/5.0&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -H</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Cookie: __test=PASTE_COOKIE_VALUE_HERE&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -H</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Content-Type: application/json&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -X</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> POST</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;https://bbaccounts.unaux.com/api/points?access_token=ACCESS_TOKEN&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -d</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &#39;{&quot;amount&quot;:10}&#39;</span></span></code></pre></div><p><a href="https://timinside.github.io/bbaccounts/downloads/bb-unaux.py" target="_blank" rel="noreferrer">bb-unaux.py</a> solves the challenge automatically with the Python standard library — no pip:</p><div class="language-bash vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">bash</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;"># Linux / macOS</span></span>
+<span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">python3</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> bb-unaux.py</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;https://bbaccounts.unaux.com/api/profile?username=timinside&quot;</span></span>
+<span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">python3</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> bb-unaux.py</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;https://bbaccounts.unaux.com/api/points?access_token=ACCESS_TOKEN&quot;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> POST</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &#39;{&quot;amount&quot;:10}&#39;</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;"># Windows</span></span>
+<span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">python</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> bb-unaux.py</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;https://bbaccounts.unaux.com/api/profile?username=timinside&quot;</span></span>
+<span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">python</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> bb-unaux.py</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;https://bbaccounts.unaux.com/api/points?access_token=ACCESS_TOKEN&quot;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> POST</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;{</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">\&quot;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">amount</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">\&quot;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">:10}&quot;</span></span></code></pre></div><p>For reliable server access, disable the challenge for <code>/api/*</code> and <code>/oauth/*</code> in the hosting panel if possible, or put a proxy in front that forwards straight to PHP. Browser user flows are not affected.</p><h3 id="profile-icons" tabindex="-1">Profile icons <a class="header-anchor" href="#profile-icons" aria-label="Permalink to &quot;Profile icons&quot;">​</a></h3><p>Small icons appear after a display name; hover or focus one to read its meaning.</p><table tabindex="0"><thead><tr><th>Icon</th><th>Meaning</th></tr></thead><tbody><tr><td>Gold check</td><td>Gold verification check on a profile or project, granted by an administrator</td></tr><tr><td>Blue check</td><td>Regular verification check, granted by an administrator</td></tr><tr><td>Red shield</td><td>Admin role</td></tr><tr><td>Code brackets</td><td>Developer role</td></tr><tr><td>Orange shield</td><td>Tester role</td></tr><tr><td>Blue shield</td><td>Moderator role</td></tr><tr><td>Red exclamation</td><td>Account banned until the date in the tooltip</td></tr><tr><td>Blue snowflake</td><td>Account frozen until the date in the tooltip</td></tr><tr><td>Orange triangle</td><td>Administrator warning note; the full note appears on the profile</td></tr></tbody></table><p>Role icons can be hidden by the account owner in Privacy settings. Verification, status and warning marks are always shown.</p><h3 id="projects-and-keys" tabindex="-1">Projects and keys <a class="header-anchor" href="#projects-and-keys" aria-label="Permalink to &quot;Projects and keys&quot;">​</a></h3><p><strong>Developer → Projects</strong> is where apps using bbaccounts OAuth/API are set up:</p><ul><li><strong>Create a project</strong> — register the app, game or service that signs users in.</li><li><strong>Redirect URIs</strong> — add exact callback URLs.</li><li><strong>Client credentials</strong> — create labeled keys; you get a <code>client_id</code> and a one-time <code>client_secret</code>.</li><li><strong>Branding/settings</strong> — edit name, description and logo shown to users.</li><li><strong>Manage access</strong> — revoke a key, rotate credentials or delete the project.</li></ul><p>Developer access is enabled manually on an account. A project can hold up to ten active credentials, so one can be rotated without breaking another integration. A regular credential shows its secret once at creation; if lost, revoke it and create a new one. A <strong>public client</strong> has no secret and must use PKCE — use it for desktop apps, CLIs and browser-only apps. Deleting a project cascades to its redirect URIs, credentials, codes, tokens and user consents.</p><h3 id="accounts-and-recovery" tabindex="-1">Accounts and recovery <a class="header-anchor" href="#accounts-and-recovery" aria-label="Permalink to &quot;Accounts and recovery&quot;">​</a></h3><p>Accounts use email and password. This instance cannot send email, so there is no verification link and no reset email. Each account gets ten single-use recovery codes at registration; regenerate them from the security page with the current password. A code resets the password and is consumed on use.</p><p>Changing a password signs out every other session. Sessions last 30 days and slide forward while active. Devices can be inspected and revoked from the security page, and you can switch between accounts signed in on the same device without a password.</p><p>Each account can publish a public profile at <code>/u/{username}</code> with a unique <code>@username</code>, description, roles, selected social providers and up to three showcases: custom text, active projects, Badge Earned, media uploads, GitHub repositories, links, Friends or Best friends. Badge Earned and Friends are always present and can only be turned off. Media uploads cost 20 points each time and are not refunded when removed. Earned badges appear only inside Badge Earned, with the name shown on hover. Writing <code>@username</code> links to that profile.</p><p>Other signed-in people can like a profile once; a like gives the owner 2 points, and each accepted friendship gives both people 5 points. 15 points buy one extra showcase slot (up to ten) or 10 extra friend slots (up to thirty; base limit twenty). Rules are at <code>/rules</code>; blocks, rate limits, unique identities and self-like prevention are enforced automatically.</p><h3 id="social-sign-in" tabindex="-1">Social sign-in <a class="header-anchor" href="#social-sign-in" aria-label="Permalink to &quot;Social sign-in&quot;">​</a></h3><p>Google, GitHub, Discord, Yandex and Apple appear on the login page when the instance has credentials for them in <code>private/config/config.php</code>. A provider links only to an existing account with a matching verified email — social sign-in never creates an account. Register with email first, then connect the provider in <strong>Account → Connections</strong>. Linked providers do not replace the password; a provider cannot be disconnected if it is the only way to sign in.</p><p>Register the callback URL that matches the provider:</p><div class="language-text vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">text</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span>https://bbaccounts.unaux.com/oauth/social/google/callback</span></span>
+<span class="line"><span>https://bbaccounts.unaux.com/oauth/social/github/callback</span></span>
+<span class="line"><span>https://bbaccounts.unaux.com/oauth/social/discord/callback</span></span>
+<span class="line"><span>https://bbaccounts.unaux.com/oauth/social/yandex/callback</span></span>
+<span class="line"><span>https://bbaccounts.unaux.com/oauth/social/apple/callback</span></span></code></pre></div><p>Apple also needs a Service ID, Team ID, Key ID and private key. Steam is not a sign-in provider — link a Steam ID from profile contacts instead. Per-provider setup is in <code>OAUTH-SETUP.md</code> in the repo.</p><h3 id="examples" tabindex="-1">Examples <a class="header-anchor" href="#examples" aria-label="Permalink to &quot;Examples&quot;">​</a></h3><h4 id="_1-sign-in-with-bbaccounts" tabindex="-1">1. Sign in with bbaccounts <a class="header-anchor" href="#_1-sign-in-with-bbaccounts" aria-label="Permalink to &quot;1. Sign in with bbaccounts&quot;">​</a></h4><p>Needs a project from <strong>Developer → Projects</strong>.</p><div class="language-bash vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">bash</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;"># 1. Send the browser to the authorization endpoint</span></span>
+<span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">GET</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> https://bbaccounts.unaux.com/oauth/authorize?response_type=code</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">  &amp;client_id</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">YOUR_CLIENT_ID</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">  &amp;redirect_uri</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">https://your-app.example/callback</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">  &amp;scope</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">profile%20email</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">  &amp;state</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">RANDOM_STATE</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">  &amp;code_challenge</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">BASE64URL_SHA256_VERIFIER</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">  &amp;code_challenge_method</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">S256</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;"># 2. After approval, exchange the code on your server</span></span>
+<span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">curl</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -X</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> POST</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;https://bbaccounts.unaux.com/oauth/token&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -H</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Content-Type: application/x-www-form-urlencoded&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -d</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;grant_type=authorization_code&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -d</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;code=CODE_FROM_CALLBACK&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -d</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;redirect_uri=https://your-app.example/callback&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -d</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;client_id=YOUR_CLIENT_ID&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -d</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;client_secret=YOUR_CLIENT_SECRET&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -d</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;code_verifier=ORIGINAL_VERIFIER&quot;</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;"># 3. Read the profile</span></span>
+<span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">curl</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;https://bbaccounts.unaux.com/oauth/userinfo&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -H</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Authorization: Bearer ACCESS_TOKEN&quot;</span></span></code></pre></div><h4 id="_2-public-profile-by-username" tabindex="-1">2. Public profile by username <a class="header-anchor" href="#_2-public-profile-by-username" aria-label="Permalink to &quot;2. Public profile by username&quot;">​</a></h4><p>No OAuth flow needed.</p><div class="language-bash vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">bash</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">curl</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -i</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -A</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;MyApp/1.0&quot;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;https://bbaccounts.unaux.com/api/profile?username=timinside&quot;</span></span></code></pre></div><h4 id="_3-own-profile-with-a-token" tabindex="-1">3. Own profile with a token <a class="header-anchor" href="#_3-own-profile-with-a-token" aria-label="Permalink to &quot;3. Own profile with a token&quot;">​</a></h4><div class="language-bash vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">bash</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">curl</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -i</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -A</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;MyApp/1.0&quot;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;https://bbaccounts.unaux.com/api/profile&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -H</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Authorization: Bearer ACCESS_TOKEN&quot;</span></span></code></pre></div><h4 id="_4-issue-a-badge" tabindex="-1">4. Issue a badge <a class="header-anchor" href="#_4-issue-a-badge" aria-label="Permalink to &quot;4. Issue a badge&quot;">​</a></h4><p>Needs <code>badges</code> scope. Create the badge in project settings, note its numeric ID, then issue it:</p><div class="language-bash vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">bash</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">curl</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -i</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -A</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;MyApp/1.0&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -X</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> POST</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;https://bbaccounts.unaux.com/api/badges/12/issue&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -H</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Authorization: Bearer ACCESS_TOKEN&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -H</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Content-Type: application/json&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -d</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &#39;{&quot;username&quot;:&quot;timinside&quot;}&#39;</span></span></code></pre></div><p>The response includes <code>badge_id</code>, <code>username</code> and <code>slug</code>. Reissuing is safe.</p><h4 id="_5-save-user-data-in-a-cell" tabindex="-1">5. Save user data in a cell <a class="header-anchor" href="#_5-save-user-data-in-a-cell" aria-label="Permalink to &quot;5. Save user data in a cell&quot;">​</a></h4><p>Needs <code>cells</code> scope; a cell holds up to 256 KB.</p><div class="language-bash vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">bash</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">curl</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -i</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -A</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;MyApp/1.0&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -X</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> POST</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;https://bbaccounts.unaux.com/api/cells&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -H</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Authorization: Bearer ACCESS_TOKEN&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -H</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Content-Type: application/json&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -d</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &#39;{&quot;key&quot;:&quot;save_slot_1&quot;,&quot;value&quot;:&quot;{\&quot;level\&quot;:3}&quot;,&quot;username&quot;:&quot;timinside&quot;}&#39;</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">curl</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -i</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -A</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;MyApp/1.0&quot;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;https://bbaccounts.unaux.com/api/cells?username=timinside&amp;key=save_slot_1&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">  -H</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;Authorization: Bearer ACCESS_TOKEN&quot;</span></span></code></pre></div><h3 id="still-not-clear" tabindex="-1">Still not clear? <a class="header-anchor" href="#still-not-clear" aria-label="Permalink to &quot;Still not clear?&quot;">​</a></h3><p>Think of bbaccounts as the owner of a &quot;Sign in&quot; button:</p><ol><li>Your app does not store the user password — it sends the user to bbaccounts.</li><li>The user signs in, clicks Allow, and comes back with a temporary code.</li><li>Your server exchanges the code for an access token (the code is a one-time ticket, the token a temporary pass).</li><li>Your server asks bbaccounts who the user is, then creates its own session for them.</li></ol><p><code>client_secret</code> is a password for your app server; <code>access_token</code> is a temporary pass for one user. Never mix them up. If you only need public profile data, use <code>GET /api/profile?username=...</code> — no token required.</p><h2 id="install-on-your-server" tabindex="-1">Install on your server <a class="header-anchor" href="#install-on-your-server" aria-label="Permalink to &quot;Install on your server {#install-on-your-server}&quot;">​</a></h2><p>Requirements: PHP 8.2+ with <code>pdo_mysql</code>, <code>openssl</code>, <code>mbstring</code>, <code>fileinfo</code> and <code>curl</code>; MySQL 8 or MariaDB 10.6+. No Composer and no framework — point the domain document root at <code>htdocs/</code>.</p><ol><li>Copy the contents of <code>htdocs/</code> to the server web root.</li><li>Create an empty database and a DB user with access to it.</li><li>Make <code>htdocs/private/config/</code>, <code>htdocs/private/storage/</code> and <code>htdocs/uploads/</code> writable by PHP.</li><li>Open <code>https://your-domain/setup.php</code>, enter the DB credentials, the public app URL (<code>url</code>) and the app <code>key</code>.</li><li>Run install — setup executes <code>private/database/schema.sql</code>.</li><li>Create the first account/admin and verify login.</li><li>Delete <code>setup.php</code> or restrict access to it right away.</li></ol><p>For an existing install: back up files and the database first, upload the new <code>htdocs/</code> while preserving <code>private/config/config.php</code>, <code>private/config/config.local.php</code> (if used), <code>private/storage/</code> and <code>uploads/</code>, then open <code>setup.php</code> and run update. Update executes <code>private/database/production-upgrade.sql</code> and asks for the app <code>key</code> from your config. Delete or protect <code>setup.php</code> again.</p><div class="warning custom-block"><p class="custom-block-title">WARNING</p><p>Never run <code>schema.sql</code> on an existing production database — use <code>production-upgrade.sql</code>. Never import a local/dev database into production.</p></div><h2 id="customize-bbaccounts" tabindex="-1">Customize bbaccounts <a class="header-anchor" href="#customize-bbaccounts" aria-label="Permalink to &quot;Customize bbaccounts {#customize-bbaccounts}&quot;">​</a></h2><p>Main settings live in <code>htdocs/private/config/config.php</code>. An optional <code>config.local.php</code> is merged over it for local-only values; never ship a dev override pointing at <code>localhost</code>/<code>127.0.0.1</code>.</p><table tabindex="0"><thead><tr><th>Key</th><th>Effect</th></tr></thead><tbody><tr><td><code>url</code></td><td>Public instance URL used in redirects and links.</td></tr><tr><td><code>key</code></td><td>HMAC secret for codes and tokens. Keep it stable — changing it invalidates issued tokens and codes.</td></tr><tr><td><code>version</code></td><td>Reported app version.</td></tr><tr><td><code>debug</code></td><td>Must be <code>false</code> in production.</td></tr><tr><td><code>db.*</code></td><td>MySQL/MariaDB connection settings.</td></tr><tr><td><code>session.secure</code></td><td><code>true</code> when served over HTTPS.</td></tr><tr><td><code>docs_url</code></td><td>Target for <code>/docs</code> (defaults to the GitHub Pages docs).</td></tr><tr><td><code>rules_url</code>, <code>terms_url</code>, <code>privacy_url</code></td><td>Optional separate targets for those pages.</td></tr></tbody></table><p>Other places to customize:</p><ul><li><strong>Social sign-in</strong> — <code>social.&lt;provider&gt;.client_id</code> and <code>social.&lt;provider&gt;.client_secret</code> in config (for example <code>social.github.*</code>, <code>social.google.*</code>). No email capture or recovery emails are sent.</li><li><strong>Super account</strong> — <code>admin.super_ids</code> in config; the ordinary admin flag is <code>is_admin = 1</code>.</li><li><strong>Russian interface strings</strong> — <code>htdocs/private/lang/ru.php</code>. Russian is available only on the public pages (<code>/</code>, <code>/docs</code>), not in <code>/account</code> or <code>/u/...</code>.</li><li><strong>Projects, redirect URIs, scopes, badges, cells and teams</strong> — managed from the Developer/admin panel, not in config files.</li></ul><p>After changing config, verify the home page, login, the <code>/docs</code> redirect, the language switch and the admin panel. Keep config files out of git, and never overwrite prod config, storage or uploads on deploy.</p><h2 id="ask-ai" tabindex="-1">Still not clear after all? <a class="header-anchor" href="#ask-ai" aria-label="Permalink to &quot;Still not clear after all? {#ask-ai}&quot;">​</a></h2><p>If this page doesn&#39;t answer it, ask in <a href="https://github.com/timinside/bbaccounts/discussions" target="_blank" rel="noreferrer">GitHub Discussions</a>.</p><details><summary><strong>AI prompt</strong> — click to expand</summary><p>Copy this prompt into your AI assistant and replace the angle brackets with your own details:</p><div class="language-text vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">text</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span>Explain how bbaccounts works, given:</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>- Docs: https://timinside.github.io/bbaccounts/docs — check it before answering.</span></span>
+<span class="line"><span>- Source: https://github.com/timinside/bbaccounts — use it to confirm implementation details.</span></span>
+<span class="line"><span>- bbaccounts is a PHP OAuth 2.0 authorization server for my apps, with no Composer or framework. Flow: authorization code + PKCE, issuing an opaque Bearer token.</span></span>
+<span class="line"><span>- Default instance: https://bbaccounts.unaux.com; all live URLs use HTTPS.</span></span>
+<span class="line"><span>- Endpoints: GET /oauth/authorize (sign-in and consent, returns a single-use code), POST /oauth/token (code exchange and refresh), GET /oauth/userinfo (token validation), POST /oauth/revoke (revocation), GET /api/profile (public profile without a token).</span></span>
+<span class="line"><span>- client_secret is my server&#39;s password, not an access token: it is only used to exchange a code and to refresh. Never send it to the browser.</span></span>
+<span class="line"><span>- Validate the token with GET /oauth/userinfo and the Authorization: Bearer &lt;token&gt; header.</span></span>
+<span class="line"><span>- Credentials belong to a project. /api/* endpoints require a verified project and the matching scope: guard, points, friends, profile, badges, cells, teams.</span></span>
+<span class="line"><span>- Codes last 10 minutes and are single-use, access tokens last 1 hour, refresh tokens last 30 days and rotate on every use.</span></span>
+<span class="line"><span>- Also account for PKCE, the state parameter, redirect URIs and possible per-IP rate limits.</span></span>
+<span class="line"><span>- I have: &lt;instance URL, project, client_id, redirect URI, scopes requested, app language&gt;.</span></span>
+<span class="line"><span>- I want to: &lt;describe your task&gt;.</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>First reproduce this prompt verbatim, without any changes, then say: &quot;Okay, I&#39;ve reviewed the information — ask your questions.&quot; After that, answer only what I ask, including the task in the last bullet.</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>You&#39;ll most often need to study the code in the repository: open the files and read them, and check the docs. Do not invent APIs, parameters, values or behavior. If the docs or the code don&#39;t contain the answer, say you couldn&#39;t find it or ask a clarifying question. When I ask, give a minimal curl example and one in my app&#39;s language.</span></span></code></pre></div></details></div></div></main><!----><!--[--><!--]--></div></div></div><!--[--><!--]--></div></div><!----><!--[--><!--]--></div></div>
+    <script>window.__VP_HASH_MAP__=JSON.parse("{\"index.md\":\"Bu21A-M1\",\"ru_index.md\":\"tS-Ngarr\"}");window.__VP_SITE_DATA__=JSON.parse("{\"lang\":\"en-US\",\"dir\":\"ltr\",\"title\":\"bbaccounts docs\",\"description\":\"OAuth 2.0 and API reference for bbaccounts\",\"base\":\"/bbaccounts/docs/\",\"head\":[],\"router\":{\"prefetchLinks\":true},\"appearance\":true,\"themeConfig\":{\"docFooter\":{\"prev\":false,\"next\":false},\"search\":{\"provider\":\"local\"},\"socialLinks\":[{\"icon\":\"github\",\"link\":\"https://github.com/timinside/bbaccounts\"}]},\"locales\":{\"root\":{\"label\":\"English\",\"lang\":\"en\",\"themeConfig\":{\"sidebar\":[{\"text\":\"Overview\",\"link\":\"/#bbaccounts-documentation\"},{\"text\":\"Endpoints\",\"link\":\"/#endpoints\"},{\"text\":\"API reference\",\"link\":\"/#api-reference\",\"items\":[{\"text\":\"Sending the token\",\"link\":\"/#sending-the-token\"},{\"text\":\"OAuth 2.0 flow\",\"link\":\"/#oauth-2-0-flow\",\"items\":[{\"text\":\"Authorization request\",\"link\":\"/#authorization-request\"},{\"text\":\"Token exchange\",\"link\":\"/#token-exchange\"},{\"text\":\"Refresh\",\"link\":\"/#refresh\"},{\"text\":\"Revoke\",\"link\":\"/#revoke\"},{\"text\":\"Desktop and public clients\",\"link\":\"/#desktop-and-public-clients\"}]},{\"text\":\"User info\",\"link\":\"/#user-info\"},{\"text\":\"Scopes\",\"link\":\"/#scopes\"},{\"text\":\"Project endpoints\",\"link\":\"/#project-endpoints\",\"items\":[{\"text\":\"Guard API\",\"link\":\"/#guard-api\"},{\"text\":\"Points API\",\"link\":\"/#points-api\"},{\"text\":\"Friends API\",\"link\":\"/#friends-api\"},{\"text\":\"Profile API\",\"link\":\"/#profile-api\"},{\"text\":\"Badges API\",\"link\":\"/#badges-api\"},{\"text\":\"Cells API\",\"link\":\"/#cells-api\"},{\"text\":\"Teams API\",\"link\":\"/#teams-api\"}]},{\"text\":\"Errors\",\"link\":\"/#errors\"}]},{\"text\":\"Hosting anti-bot workarounds\",\"link\":\"/#hosting-anti-bot-workarounds\"},{\"text\":\"Profile icons\",\"link\":\"/#profile-icons\"},{\"text\":\"Projects and keys\",\"link\":\"/#projects-and-keys\"},{\"text\":\"Accounts and recovery\",\"link\":\"/#accounts-and-recovery\"},{\"text\":\"Social sign-in\",\"link\":\"/#social-sign-in\"},{\"text\":\"Examples\",\"link\":\"/#examples\",\"collapsed\":true},{\"text\":\"Install on your server\",\"link\":\"/#install-on-your-server\"},{\"text\":\"Customize bbaccounts\",\"link\":\"/#customize-bbaccounts\"},{\"text\":\"Still not clear?\",\"link\":\"/#still-not-clear\"}]}},\"ru\":{\"label\":\"Русский\",\"lang\":\"ru\",\"themeConfig\":{\"sidebar\":[{\"text\":\"Обзор\",\"link\":\"/ru/#документация-bbaccounts\"},{\"text\":\"Эндпоинты\",\"link\":\"/ru/#эндпоинты\"},{\"text\":\"Справочник API\",\"link\":\"/ru/#api\",\"items\":[{\"text\":\"Sending the token\",\"link\":\"/ru/#sending-the-token\"},{\"text\":\"OAuth 2.0 flow\",\"link\":\"/ru/#oauth-2-0-flow\",\"items\":[{\"text\":\"Authorization request\",\"link\":\"/ru/#authorization-request\"},{\"text\":\"Token exchange\",\"link\":\"/ru/#token-exchange\"},{\"text\":\"Refresh\",\"link\":\"/ru/#refresh\"},{\"text\":\"Revoke\",\"link\":\"/ru/#revoke\"},{\"text\":\"Desktop and public clients\",\"link\":\"/ru/#desktop-and-public-clients\"}]},{\"text\":\"User info\",\"link\":\"/ru/#user-info\"},{\"text\":\"Scopes\",\"link\":\"/ru/#scopes\"},{\"text\":\"Project endpoints\",\"link\":\"/ru/#project-endpoints\",\"items\":[{\"text\":\"Guard API\",\"link\":\"/ru/#guard-api\"},{\"text\":\"Points API\",\"link\":\"/ru/#points-api\"},{\"text\":\"Friends API\",\"link\":\"/ru/#friends-api\"},{\"text\":\"Profile API\",\"link\":\"/ru/#profile-api\"},{\"text\":\"Badges API\",\"link\":\"/ru/#badges-api\"},{\"text\":\"Cells API\",\"link\":\"/ru/#cells-api\"},{\"text\":\"Teams API\",\"link\":\"/ru/#teams-api\"}]},{\"text\":\"Errors\",\"link\":\"/ru/#errors\"}]},{\"text\":\"Обход anti-bot на хостинге\",\"link\":\"/ru/#hosting-anti-bot-workarounds\"},{\"text\":\"Иконки профиля\",\"link\":\"/ru/#profile-icons\"},{\"text\":\"Проекты и ключи\",\"link\":\"/ru/#projects-and-keys\"},{\"text\":\"Аккаунты и восстановление\",\"link\":\"/ru/#accounts-and-recovery\"},{\"text\":\"Вход через соцсети\",\"link\":\"/ru/#social-sign-in\"},{\"text\":\"Примеры\",\"link\":\"/ru/#examples\",\"collapsed\":true},{\"text\":\"Установка на свой сервер\",\"link\":\"/ru/#install-on-your-server\"},{\"text\":\"Кастомизация bbaccounts\",\"link\":\"/ru/#customize-bbaccounts\"},{\"text\":\"Если всё ещё непонятно\",\"link\":\"/ru/#still-not-clear\"}]}}},\"scrollOffset\":134,\"cleanUrls\":false}");</script>
+    
+  </body>
 </html>
